@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-台股自動掃描策略機器人 (Scanner Bot) - V59.6 官方當日報價補齊版
+台股自動掃描策略機器人 (Scanner Bot) - V59.7 上市櫃當日報價雙重補齊版
 
 【版本資訊】
 Base Version: V58.4
@@ -25,8 +25,10 @@ Update V59.4:
 Update V59.5:
 1. [策略新增] 新增策略 E「底部變色」(JGZB888 藍線低位變色 ＋ 密碼數值勾頭 ＋ 空頭動能縮減)。
 Update V59.6:
-1. [報價同步修正] 新增證交所 (TWSE) 與櫃買中心 (TPEX) 官方當日行情補齊機制，解決 yfinance 美服延遲漏抓當日 K 棒的問題。
-2. [防截斷修正] yf.download 改以明確 start/end (含未來 2 日緩衝) 抓取，dropna 限縮於 OHLCV 欄位。
+1. [報價同步修正] 新增證交所 (TWSE) 與櫃買中心 (TPEX) 官方當日行情補齊機制。
+Update V59.7:
+1. [TWSE SSL 修正] 針對證交所與櫃買中心 API 加上 verify=False，解決 GitHub Actions OpenSSL 憑證報錯導致上市股未更新的問題。
+2. [yfinance 5日短區間補齊] 新增 period="5d" 補抓機制，繞過 yfinance 長區間快取漏掉最後一根 K 棒的 Bug (盤中與盤後皆有效)。
 
 【新增排除條件 (兩策略皆適用)】
 1. 墓碑線排除：當日K線只有上引線(>0.2%)，沒有下引線(<0.1%)。
@@ -74,6 +76,7 @@ import yfinance as yf
 import pandas as pd
 import twstock
 import requests
+import urllib3
 import json
 import os
 import math
@@ -81,6 +84,11 @@ import numpy as np
 from datetime import datetime, time as dt_time, timedelta
 import pytz
 import time
+
+try:
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+except Exception:
+    pass
 
 # ==========================================
 # 1. 資料庫管理
@@ -103,7 +111,7 @@ def save_json(filename, data):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 # ==========================================
-# 1.5 官方當日收盤報價補齊 (解決 yfinance 延遲)
+# 1.5 官方收盤報價 + yfinance 5d 雙重補齊
 # ==========================================
 def _to_float(val):
     try:
@@ -129,17 +137,17 @@ def _parse_tw_date(date_str):
 def fetch_official_daily_quotes():
     """
     抓取證交所 (TWSE) 與櫃買中心 (TPEX) 最新一個交易日的官方 OHLCV。
-    用於補齊 yfinance 美服延遲未入庫的當日 K 棒。
+    使用 verify=False 避免 GitHub Actions 新版 OpenSSL 報 Missing Subject Key Identifier。
     """
     quotes = {}
-    headers = {'User-Agent': 'Mozilla/5.0'}
+    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
 
-    # 1. 上市 (TWSE)
-    twse_ok = False
+    # 1. 上市 (TWSE RWD)
+    twse_cnt = 0
     try:
         res = requests.get(
             "https://www.twse.com.tw/rwd/zh/afterTrading/STOCK_DAY_ALL?response=json",
-            headers=headers, timeout=15
+            headers=headers, timeout=20, verify=False
         )
         if res.ok:
             payload = res.json()
@@ -158,20 +166,21 @@ def fetch_official_daily_quotes():
                         quotes[code] = {
                             "date": q_date, "Open": o, "High": h, "Low": l, "Close": c, "Volume": vol
                         }
-                twse_ok = True
-                print(f"✅ 已取得 TWSE 官方收盤行情 (日期: {q_date.strftime('%Y/%m/%d')}, 筆數: {len(quotes)})")
+                        twse_cnt += 1
+                print(f"✅ 已取得 TWSE RWD 官方行情 (日期: {q_date.strftime('%Y/%m/%d')}, 筆數: {twse_cnt})")
     except Exception as e:
         print(f"⚠️ TWSE RWD 抓取失敗，嘗試 OpenAPI: {e}")
 
-    if not twse_ok:
+    # 1b. 上市備援 (TWSE OpenAPI)
+    if twse_cnt == 0:
         try:
             res = requests.get(
                 "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
-                headers=headers, timeout=15
+                headers=headers, timeout=20, verify=False
             )
             if res.ok:
                 rows = res.json()
-                twse_cnt = 0
+                twse_date_str = ""
                 for row in rows:
                     code = str(row.get("Code", "")).strip()
                     if len(code) != 4: continue
@@ -187,15 +196,16 @@ def fetch_official_daily_quotes():
                             "date": q_date, "Open": o, "High": h, "Low": l, "Close": c, "Volume": vol
                         }
                         twse_cnt += 1
-                print(f"✅ 已取得 TWSE OpenAPI 行情 (筆數: {twse_cnt})")
+                        twse_date_str = q_date.strftime('%Y/%m/%d')
+                print(f"✅ 已取得 TWSE OpenAPI 行情 (日期: {twse_date_str}, 筆數: {twse_cnt})")
         except Exception as e:
             print(f"⚠️ TWSE OpenAPI 抓取失敗: {e}")
 
-    # 2. 上櫃 (TPEX)
+    # 2. 上櫃 (TPEX OpenAPI)
     try:
         res = requests.get(
             "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
-            headers=headers, timeout=15
+            headers=headers, timeout=20, verify=False
         )
         if res.ok:
             rows = res.json()
@@ -217,16 +227,66 @@ def fetch_official_daily_quotes():
                     }
                     tpex_cnt += 1
                     tpex_date_str = q_date.strftime('%Y/%m/%d')
-            print(f"✅ 已取得 TPEX 官方收盤行情 (日期: {tpex_date_str}, 筆數: {tpex_cnt})")
+            print(f"✅ 已取得 TPEX 官方行情 (日期: {tpex_date_str}, 筆數: {tpex_cnt})")
     except Exception as e:
         print(f"⚠️ TPEX OpenAPI 抓取失敗: {e}")
 
     return quotes
 
+def extract_ticker_df(data, ticker, batch_len):
+    if data is None or data.empty:
+        return pd.DataFrame()
+    df = pd.DataFrame()
+    if batch_len > 1:
+        if isinstance(data.columns, pd.MultiIndex) and ticker in data.columns.levels[0]:
+            df = data[ticker].copy()
+    else:
+        df = data.copy()
+    if df.empty:
+        return df
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = df.columns.droplevel(0)
+    return df
+
+def merge_recent_yf(df_long, df_recent, required_cols):
+    """
+    繞過 yfinance 長區間快取漏掉最後一根交易日的問題：
+    以 period='5d' 抓到的最新 K 棒補齊或更新 2y DataFrame。
+    """
+    if df_recent is None or df_recent.empty:
+        return df_long
+    if not all(col in df_recent.columns for col in required_cols):
+        return df_long
+    df_recent = df_recent.dropna(subset=required_cols)
+    if df_recent.empty:
+        return df_long
+
+    if df_long.index.tz is not None:
+        df_long.index = df_long.index.tz_localize(None)
+    if df_recent.index.tz is not None:
+        df_recent.index = df_recent.index.tz_localize(None)
+
+    df_long = df_long.copy()
+    df_long.index = df_long.index.normalize()
+    df_recent = df_recent[required_cols].copy()
+    df_recent.index = df_recent.index.normalize()
+
+    last_long_date = df_long.index[-1]
+    newer_rows = df_recent[df_recent.index > last_long_date]
+    if not newer_rows.empty:
+        df_long = pd.concat([df_long, newer_rows]).sort_index()
+        df_long = df_long[~df_long.index.duplicated(keep='last')]
+    elif df_recent.index[-1] == last_long_date:
+        idx = df_long.index[-1]
+        for col in required_cols:
+            df_long.loc[idx, col] = df_recent[col].iloc[-1]
+
+    return df_long
+
 def merge_official_quote(df, raw_code, official_quotes):
     """
-    將官方最新日 K 棒補齊或更新進 yfinance DataFrame。
-    若為盤中執行且 yfinance 已有較新的即時 K 棒，則保留 yfinance 即時資料不覆蓋。
+    將官方最新日 K 棒補齊或更新進 DataFrame。
+    若為盤中執行且 yfinance 5d 已有較新的即時日期，則保留即時資料不覆蓋。
     """
     if df.empty or raw_code not in official_quotes:
         return df
@@ -244,6 +304,7 @@ def merge_official_quote(df, raw_code, official_quotes):
             index=[q_date]
         )
         df = pd.concat([df, new_row]).sort_index()
+        df = df[~df.index.duplicated(keep='last')]
     elif q_date == last_date:
         idx = df.index[-1]
         df.loc[idx, "Open"] = q["Open"]
@@ -285,7 +346,7 @@ def get_all_tickers():
     return ticker_list
 
 # ==========================================
-# 3. 策略邏輯 (V59.6)
+# 3. 策略邏輯 (V59.7)
 # ==========================================
 
 def check_strategy_original(df):
@@ -733,6 +794,7 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
     print(f"追蹤股票數量: {len(tickers_to_check)}，下載 2 年歷史資料...")
     
     close_df = None
+    close_5d_df = None
     try:
         if start_str and end_str:
             data = yf.download(list(tickers_to_check), start=start_str, end=end_str, auto_adjust=True, threads=True, progress=False)
@@ -753,6 +815,20 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
         
         if close_df is not None and close_df.index.tz is not None:
             close_df.index = close_df.index.tz_localize(None)
+
+        # 同步抓 5d 補齊 yfinance 2y 漏掉的最後一根
+        data_5d = yf.download(list(tickers_to_check), period="5d", auto_adjust=True, threads=True, progress=False)
+        if isinstance(data_5d, pd.DataFrame) and not data_5d.empty:
+            if 'Close' in data_5d.columns and isinstance(data_5d.columns, pd.MultiIndex):
+                close_5d_df = data_5d['Close']
+            elif 'Close' in data_5d.columns:
+                if len(tickers_to_check) == 1:
+                    ticker = list(tickers_to_check)[0]
+                    close_5d_df = pd.DataFrame({ticker: data_5d['Close']})
+                else:
+                    close_5d_df = data_5d['Close']
+            if close_5d_df is not None and close_5d_df.index.tz is not None:
+                close_5d_df.index = close_5d_df.index.tz_localize(None)
             
     except Exception as e:
         print(f"Error downloading history data: {e}")
@@ -804,13 +880,26 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
             series = get_stock_series(symbol, close_df)
             if series is None or series.empty: continue
 
-            # 同步官方當日最新收盤價 (若 yfinance 延遲)
+            series.index = series.index.normalize()
+
+            # 先用 yfinance 5d 補齊最後一根
+            if close_5d_df is not None and not close_5d_df.empty:
+                s5 = get_stock_series(symbol, close_5d_df)
+                if s5 is not None and not s5.empty:
+                    s5.index = s5.index.normalize()
+                    newer = s5[s5.index > series.index[-1]]
+                    if not newer.empty:
+                        series = pd.concat([series, newer]).sort_index()
+                        series = series[~series.index.duplicated(keep='last')]
+
+            # 再用 TWSE / TPEX 官方當日最新收盤價覆核補齊
             if official_quotes and stock['id'] in official_quotes:
                 q = official_quotes[stock['id']]
                 q_date = q["date"].normalize()
                 last_date = pd.Timestamp(series.index[-1]).normalize()
                 if q_date > last_date:
                     series = pd.concat([series, pd.Series([q["Close"]], index=[q_date])]).sort_index()
+                    series = series[~series.index.duplicated(keep='last')]
                 elif q_date == last_date:
                     series.iloc[-1] = q["Close"]
 
@@ -874,7 +963,7 @@ def run_scanner():
     start_str = (now - timedelta(days=740)).strftime('%Y-%m-%d')
     end_str = (now + timedelta(days=2)).strftime('%Y-%m-%d')
 
-    # 先抓取 TWSE / TPEX 官方最新日行情，補齊 yfinance 延遲
+    # 先抓取 TWSE / TPEX 官方最新日行情 (已修正 SSL verify=False)
     official_quotes = fetch_official_daily_quotes()
     
     industry_db = load_json(DB_INDUSTRY)
@@ -889,33 +978,26 @@ def run_scanner():
     
     daily_results = []
     batch_size = 100 
+    required_cols = ['Close', 'Volume', 'Low', 'High', 'Open']
     
     for i in range(0, len(full_list), batch_size):
         batch = full_list[i:i+batch_size]
         try:
             data = yf.download(batch, start=start_str, end=end_str, group_by='ticker', threads=True, progress=False, auto_adjust=True)
+            data_5d = yf.download(batch, period="5d", interval="1d", group_by='ticker', threads=True, progress=False, auto_adjust=True)
             
             for ticker in batch:
                 try:
                     raw_code = ticker.split('.')[0]
-                    df = pd.DataFrame()
-                    if len(batch) > 1:
-                        if ticker in data.columns.levels[0]:
-                            df = data[ticker].copy()
-                    else:
-                        df = data.copy()
-                    
-                    if df.empty: continue
-                    if isinstance(df.columns, pd.MultiIndex):
-                        df.columns = df.columns.droplevel(0)
-
-                    required_cols = ['Close', 'Volume', 'Low', 'High', 'Open']
-                    if not all(col in df.columns for col in required_cols): continue
+                    df = extract_ticker_df(data, ticker, len(batch))
+                    if df.empty or not all(col in df.columns for col in required_cols): continue
 
                     df = df.dropna(subset=required_cols)
                     if df.empty: continue
 
-                    # 補齊或修正當日官方最新報價
+                    # 雙重補齊：先用 yfinance 5d 繞過長區間快取，再用官方收盤價覆核
+                    df_5d = extract_ticker_df(data_5d, ticker, len(batch))
+                    df = merge_recent_yf(df, df_5d, required_cols)
                     df = merge_official_quote(df, raw_code, official_quotes)
 
                     is_match_1, info_1 = check_strategy_original(df)
