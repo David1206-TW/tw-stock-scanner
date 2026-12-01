@@ -1,204 +1,20 @@
 {
   "2026/12/01": [
     {
-      "id": "2030",
-      "name": "彰源",
-      "group": "鋼鐵",
-      "type": "上市",
-      "price": 23.0,
-      "ma5": 21.61,
-      "ma10": 22.0,
-      "changeRate": 9.79,
-      "isValid": true,
-      "note": "底部變色 / MA300 18.16",
-      "buy_price": 23.0,
-      "latest_price": 23.0,
-      "roi": 0.0,
-      "daily_change": 9.79,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "2305",
-      "name": "全友",
-      "group": "掃描器",
-      "type": "上市",
-      "price": 33.05,
-      "ma5": 31.29,
-      "ma10": 30.96,
-      "changeRate": 9.98,
-      "isValid": true,
-      "note": "底部變色 / MA300 24.01",
-      "buy_price": 33.05,
-      "latest_price": 33.05,
-      "roi": 0.0,
-      "daily_change": 9.98,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "2340",
-      "name": "台亞",
-      "group": "LED照明及光元件",
-      "type": "上市",
-      "price": 32.7,
-      "ma5": 30.66,
-      "ma10": 31.74,
-      "changeRate": 8.64,
-      "isValid": true,
-      "note": "底部變色 / MA300 31.77",
-      "buy_price": 32.7,
-      "latest_price": 32.7,
-      "roi": 0.0,
-      "daily_change": 8.64,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "3016",
-      "name": "嘉晶",
-      "group": "晶圓材料",
-      "type": "上市",
-      "price": 94.0,
-      "ma5": 89.56,
-      "ma10": 92.11,
-      "changeRate": 7.8,
-      "isValid": true,
-      "note": "底部變色 / MA300 86.65",
-      "buy_price": 94.0,
-      "latest_price": 94.0,
-      "roi": 0.0,
-      "daily_change": 7.8,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "3094",
-      "name": "聯傑",
-      "group": "IC-設計",
-      "type": "上市",
-      "price": 37.5,
-      "ma5": 35.83,
-      "ma10": 35.98,
-      "changeRate": 7.14,
-      "isValid": true,
-      "note": "底部變色 / MA300 32.8",
-      "buy_price": 37.5,
-      "latest_price": 37.5,
-      "roi": 0.0,
-      "daily_change": 7.14,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "3605",
-      "name": "宏致",
-      "group": "連接元件",
-      "type": "上市",
-      "price": 95.4,
-      "ma5": 91.98,
-      "ma10": 92.95,
-      "changeRate": 6.12,
-      "isValid": true,
-      "note": "底部變色 / MA300 87.52",
-      "buy_price": 95.4,
-      "latest_price": 95.4,
-      "roi": 0.0,
-      "daily_change": 6.12,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "6226",
-      "name": "光鼎",
-      "group": "LED照明及光元件",
-      "type": "上市",
-      "price": 26.3,
-      "ma5": 25.47,
-      "ma10": 25.85,
-      "changeRate": 6.69,
-      "isValid": true,
-      "note": "底部變色 / MA300 16.97",
-      "buy_price": 26.3,
-      "latest_price": 26.3,
-      "roi": 0.0,
-      "daily_change": 6.69,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "6456",
-      "name": "GIS-KY",
-      "group": "LCD-STN面板",
-      "type": "上市",
-      "price": 65.8,
-      "ma5": 62.42,
-      "ma10": 68.82,
-      "changeRate": 8.94,
-      "isValid": true,
-      "note": "底部變色 / MA300 63.38",
-      "buy_price": 65.8,
-      "latest_price": 65.8,
-      "roi": 0.0,
-      "daily_change": 8.94,
-      "perf_1d": null,
-      "perf_5d": null,
-      "perf_10d": null,
-      "perf_20d": null,
-      "perf_30d": null,
-      "perf_60d": null,
-      "perf_120d": null
-    },
-    {
-      "id": "6538",
-      "name": "倉和",
-      "group": "其他",
+      "id": "3219",
+      "name": "倚強科",
+      "group": "儀器設備工程",
       "type": "上櫃",
-      "price": 207.5,
-      "ma5": 197.5,
-      "ma10": 202.3,
-      "changeRate": 4.8,
+      "price": 87.2,
+      "ma5": 81.88,
+      "ma10": 84.87,
+      "changeRate": 4.93,
       "isValid": true,
-      "note": "底部變色 / MA300 134.74",
-      "buy_price": 207.5,
-      "latest_price": 207.5,
+      "note": "底部變色 / MA300 75.06",
+      "buy_price": 87.2,
+      "latest_price": 87.2,
       "roi": 0.0,
-      "daily_change": 4.8,
+      "daily_change": 4.93,
       "perf_1d": null,
       "perf_5d": null,
       "perf_10d": null,
@@ -321,9 +137,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 166.3",
       "buy_price": 199.5,
-      "latest_price": 207.0,
-      "roi": 3.76,
-      "daily_change": 7.81,
+      "latest_price": 227.5,
+      "roi": 14.04,
+      "daily_change": 9.9,
       "perf_1d": 0.25,
       "perf_5d": 14.04,
       "perf_10d": null,
@@ -331,7 +147,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 4
+      "days_held": 5
     }
   ],
   "2026/11/13": [
@@ -371,9 +187,9 @@
       "isValid": true,
       "note": "拉回佈局 & N字形 / MA300 76.52",
       "buy_price": 84.1,
-      "latest_price": 80.2,
-      "roi": -4.64,
-      "daily_change": 0.38,
+      "latest_price": 80.7,
+      "roi": -4.04,
+      "daily_change": 0.62,
       "perf_1d": -1.55,
       "perf_5d": -7.85,
       "perf_10d": -4.99,
@@ -381,7 +197,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 11
+      "days_held": 12
     }
   ],
   "2026/11/12": [
@@ -421,9 +237,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 33.87",
       "buy_price": 38.35,
-      "latest_price": 43.05,
-      "roi": 12.26,
-      "daily_change": 1.29,
+      "latest_price": 45.2,
+      "roi": 17.86,
+      "daily_change": 4.99,
       "perf_1d": -2.48,
       "perf_5d": 10.04,
       "perf_10d": 11.08,
@@ -431,7 +247,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 12
+      "days_held": 13
     }
   ],
   "2026/11/06": [
@@ -447,9 +263,9 @@
       "isValid": true,
       "note": "雙月整理突破 / MA300 19.83",
       "buy_price": 18.85,
-      "latest_price": 14.05,
-      "roi": -25.46,
-      "daily_change": 2.18,
+      "latest_price": 14.35,
+      "roi": -23.87,
+      "daily_change": 2.14,
       "perf_1d": -3.18,
       "perf_5d": -6.37,
       "perf_10d": -30.77,
@@ -457,7 +273,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 16
+      "days_held": 17
     }
   ],
   "2026/11/05": [
@@ -549,9 +365,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 724.55",
       "buy_price": 797.0,
-      "latest_price": 810.0,
-      "roi": 1.63,
-      "daily_change": 3.71,
+      "latest_price": 818.0,
+      "roi": 2.63,
+      "daily_change": 0.99,
       "perf_1d": -2.51,
       "perf_5d": -6.27,
       "perf_10d": -2.76,
@@ -559,7 +375,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 20
+      "days_held": 21
     },
     {
       "id": "6245",
@@ -573,9 +389,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 74.82",
       "buy_price": 92.8,
-      "latest_price": 74.6,
-      "roi": -19.61,
-      "daily_change": 2.05,
+      "latest_price": 80.6,
+      "roi": -13.15,
+      "daily_change": 8.04,
       "perf_1d": -6.68,
       "perf_5d": -7.54,
       "perf_10d": -7.54,
@@ -583,7 +399,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 20
+      "days_held": 21
     }
   ],
   "2026/10/30": [
@@ -697,9 +513,9 @@
       "isValid": true,
       "note": "雙月整理突破 / MA300 13.21",
       "buy_price": 16.4,
-      "latest_price": 14.4,
-      "roi": -12.2,
-      "daily_change": 1.41,
+      "latest_price": 14.5,
+      "roi": -11.59,
+      "daily_change": 0.69,
       "perf_1d": -0.61,
       "perf_5d": -6.4,
       "perf_10d": -6.4,
@@ -707,7 +523,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 22
+      "days_held": 23
     }
   ],
   "2026/10/28": [
@@ -848,7 +664,7 @@
       "note": "拉回佈局 / MA300 10.32",
       "buy_price": 11.65,
       "latest_price": 11.65,
-      "roi": -0.0,
+      "roi": 0.0,
       "daily_change": 5.43,
       "perf_1d": 1.29,
       "perf_5d": -5.58,
@@ -1015,9 +831,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 23.25",
       "buy_price": 30.3,
-      "latest_price": 23.1,
-      "roi": -23.76,
-      "daily_change": 5.96,
+      "latest_price": 24.3,
+      "roi": -19.8,
+      "daily_change": 5.19,
       "perf_1d": 14.36,
       "perf_5d": 5.94,
       "perf_10d": -11.39,
@@ -1025,7 +841,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 24
+      "days_held": 25
     },
     {
       "id": "6199",
@@ -1039,9 +855,9 @@
       "isValid": true,
       "note": "N字形 / MA300 102.39",
       "buy_price": 149.5,
-      "latest_price": 174.0,
-      "roi": 16.39,
-      "daily_change": 0.58,
+      "latest_price": 174.5,
+      "roi": 16.72,
+      "daily_change": 0.29,
       "perf_1d": 4.35,
       "perf_5d": 10.03,
       "perf_10d": 12.04,
@@ -1049,7 +865,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 24
+      "days_held": 25
     }
   ],
   "2026/10/22": [
@@ -1137,9 +953,9 @@
       "isValid": true,
       "note": "Strict-VCP / MA300 53.2",
       "buy_price": 73.6,
-      "latest_price": 69.2,
-      "roi": -5.98,
-      "daily_change": 0.73,
+      "latest_price": 70.7,
+      "roi": -3.94,
+      "daily_change": 2.17,
       "perf_1d": 0.14,
       "perf_5d": -1.49,
       "perf_10d": 0.54,
@@ -1147,7 +963,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 26
+      "days_held": 27
     }
   ],
   "2026/10/21": [
@@ -1379,9 +1195,9 @@
       "isValid": true,
       "note": "Strict-VCP / MA300 28.35",
       "buy_price": 37.65,
-      "latest_price": 26.9,
-      "roi": -28.55,
-      "daily_change": 4.06,
+      "latest_price": 26.7,
+      "roi": -29.08,
+      "daily_change": -0.74,
       "perf_1d": 0.53,
       "perf_5d": -1.2,
       "perf_10d": -10.49,
@@ -1389,7 +1205,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 27
+      "days_held": 28
     },
     {
       "id": "6509",
@@ -1403,9 +1219,9 @@
       "isValid": true,
       "note": "Strict-VCP / MA300 39.51",
       "buy_price": 48.6,
-      "latest_price": 40.25,
-      "roi": -17.18,
-      "daily_change": 0.62,
+      "latest_price": 41.35,
+      "roi": -14.92,
+      "daily_change": 2.73,
       "perf_1d": -2.16,
       "perf_5d": 0.62,
       "perf_10d": -2.98,
@@ -1413,7 +1229,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 27
+      "days_held": 28
     }
   ],
   "2026/10/20": [
@@ -1477,9 +1293,9 @@
       "isValid": true,
       "note": "Strict-VCP / MA300 436.71",
       "buy_price": 721.0,
-      "latest_price": 500.0,
-      "roi": -30.65,
-      "daily_change": 7.87,
+      "latest_price": 540.0,
+      "roi": -25.1,
+      "daily_change": 8.0,
       "perf_1d": -0.42,
       "perf_5d": -7.07,
       "perf_10d": -16.37,
@@ -1487,7 +1303,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 28
+      "days_held": 29
     }
   ],
   "2026/10/19": [
@@ -1743,9 +1559,9 @@
       "isValid": true,
       "note": "雙月整理突破 / MA300 39.37",
       "buy_price": 43.75,
-      "latest_price": 40.6,
-      "roi": -7.2,
-      "daily_change": 9.88,
+      "latest_price": 42.0,
+      "roi": -4.0,
+      "daily_change": 3.45,
       "perf_1d": -6.29,
       "perf_5d": -1.26,
       "perf_10d": 0.23,
@@ -1753,7 +1569,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 29
+      "days_held": 30
     }
   ],
   "2026/10/17": [
@@ -2251,9 +2067,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 49.04",
       "buy_price": 65.4,
-      "latest_price": 49.8,
-      "roi": -23.85,
-      "daily_change": 1.84,
+      "latest_price": 50.8,
+      "roi": -22.32,
+      "daily_change": 2.01,
       "perf_1d": -1.68,
       "perf_5d": -5.81,
       "perf_10d": -6.57,
@@ -2261,7 +2077,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 30
+      "days_held": 31
     }
   ],
   "2026/10/15": [
@@ -2951,9 +2767,9 @@
       "isValid": true,
       "note": "拉回佈局 / MA300 80.68",
       "buy_price": 94.5,
-      "latest_price": 53.1,
-      "roi": -43.81,
-      "daily_change": 9.94,
+      "latest_price": 52.9,
+      "roi": -44.02,
+      "daily_change": -0.38,
       "perf_1d": -3.07,
       "perf_5d": -2.65,
       "perf_10d": -4.34,
@@ -2961,7 +2777,7 @@
       "perf_30d": null,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 32
+      "days_held": 33
     }
   ]
 }
