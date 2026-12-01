@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-台股自動掃描策略機器人 (Scanner Bot) - V59.4 DKQS轉多整合版
+台股自動掃描策略機器人 (Scanner Bot) - V59.5 底部變色整合版
 
 【版本資訊】
 Base Version: V58.4
@@ -22,6 +22,8 @@ Update V59.3 (回歸純粹型態):
 2. [確立核心過濾] 嚴格執行「前高距離 -9% ~ +2%」搭配「成交量縮減 50% 以上」的純粹窒息量樞紐點。
 Update V59.4:
 1. [策略新增] 新增策略 D「DKQS轉多」(富途牛牛 12/50 EXPMA 綠帶翻紅帶起漲第一槍)。
+Update V59.5:
+1. [策略新增] 新增策略 E「底部變色」(JGZB888 藍線低位變色 ＋ 密碼數值勾頭 ＋ 空頭動能縮減)。
 
 【新增排除條件 (兩策略皆適用)】
 1. 墓碑線排除：當日K線只有上引線(>0.2%)，沒有下引線(<0.1%)。
@@ -30,35 +32,39 @@ Update V59.4:
 
 【保留策略說明】
 1. 策略 A (拉回佈局): 
-   1. 長線保護：收盤 > MA300, MA120, MA60。
-   2. 多頭排列：MA10 > MA60 > MA120 > MA240。
-   3. 位階安全：乖離率 < 25%。
-   4. 均線糾結：差異 < 8%。
-   5. 量縮整理：成交量 < 5日均量。
-   6. 支撐確認：收盤 > MA12。
-   7. K線收斂：當日振幅 < 4.5% 且 實體幅度 < 2.5%。
-   8. 流動性：5日均量 > 1000張。
-   9. 趨勢支撐：當日收盤 > 20日均線扣抵值。
+  1. 長線保護：收盤 > MA300, MA120, MA60。
+  2. 多頭排列：MA10 > MA60 > MA120 > MA240。
+  3. 位階安全：乖離率 < 25%。
+  4. 均線糾結：差異 < 8%。
+  5. 量縮整理：成交量 < 5日均量。
+  6. 支撐確認：收盤 > MA12。
+  7. K線收斂：當日振幅 < 4.5% 且 實體幅度 < 2.5%。
+  8. 流動性：5日均量 > 1000張。
+  9. 趨勢支撐：當日收盤 > 20日均線扣抵值。
 2. 策略 B (Strict VCP):
-   1. 硬指標過濾：股價 > MA300 & > MA60 & 成交量 > 1000張。
-   2. 多頭排列：MA60 > MA120 > MA240。
-   3. 價格位階：靠近 52 週新高。
-   4. 波動收縮：布林帶寬度 < 15%。
-   5. 量能遞減：5日均量 < 20日均量。
-   6. 回檔收縮：r1(60日) > r2(20日) > r3(10日)。
-   7. 趨勢支撐：當日收盤 > 20日均線扣抵值。
+  1. 硬指標過濾：股價 > MA300 & > MA60 & 成交量 > 1000張。
+  2. 多頭排列：MA60 > MA120 > MA240。
+  3. 價格位階：靠近 52 週新高。
+  4. 波動收縮：布林帶寬度 < 15%。
+  5. 量能遞減：5日均量 < 20日均量。
+  6. 回檔收縮：r1(60日) > r2(20日) > r3(10日)。
+  7. 趨勢支撐：當日收盤 > 20日均線扣抵值。
 3. 策略 C (N字形上攻 - 純粹窒息量樞紐版):
-   1. 長線保護：股價必須在年線之上，且 MA60 > MA120。
-   2. 創高位階：尋找近30天前高，且該前高必須是「近兩年來的最高點」。
-   3. 實質回檔：前高之後的低點，跌落超過 8%。
-   4. 柄部起漲：今日收盤價距離前高在 -9% 到 +2% 以內。
-   5. 短線轉強：今日收盤價站穩 5MA 與 10MA 之上。
-   6. 窒息量防追高：今日成交量 <= 昨日成交量的 50%，且距離 5MA 乖離不超過 2.5%。
+  1. 長線保護：股價必須在年線之上，且 MA60 > MA120。
+  2. 創高位階：尋找近30天前高，且該前高必須是「近兩年來的最高點」。
+  3. 實質回檔：前高之後的低點，跌落超過 8%。
+  4. 柄部起漲：今日收盤價距離前高在 -9% 到 +2% 以內。
+  5. 短線轉強：今日收盤價站穩 5MA 與 10MA 之上。
+  6. 窒息量防追高：今日成交量 <= 昨日成交量的 50%，且距離 5MA 乖離不超過 2.5%。
 4. 策略 D (DKQS轉多):
-   1. 基礎防線：5日均量 >= 800張，且收盤價 > 年線 (MA240)。
-   2. 綠帶翻紅帶：昨日 EXPMA(12) <= EXPMA(50)，今日 EXPMA(12) > EXPMA(50)。
-   3. 白線翻揚：今日 EXPMA(12) > 昨日 EXPMA(12)。
-   4. 站穩防追高：今日收盤價 > EXPMA(12)，且距離 EXPMA(12) 乖離率 <= 5%。
+  1. 基礎防線：5日均量 >= 800張，且收盤價 > 年線 (MA240)。
+  2. 綠帶翻紅帶：昨日 EXPMA(12) <= EXPMA(50)，今日 EXPMA(12) > EXPMA(50)。
+  3. 白線翻揚：今日 EXPMA(12) > 昨日 EXPMA(12)。
+  4. 站穩防追高：今日收盤價 > EXPMA(12)，且距離 EXPMA(12) 乖離率 <= 5%。
+5. 策略 E (底部變色 - JGZB888 藍線勾頭版):
+  1. 基礎防線：5日均量 >= 800張。
+  2. 低位變色藍線：密碼數值 < 10 且 收盤價 > MA(271)。
+  3. 底部動能轉折：密碼數值 > 昨日密碼數值 且 空頭動能 > 昨日空頭動能 (賣壓減弱)。
 """
 
 import yfinance as yf
@@ -123,7 +129,7 @@ def get_all_tickers():
     return ticker_list
 
 # ==========================================
-# 3. 策略邏輯 (V59.4)
+# 3. 策略邏輯 (V59.5)
 # ==========================================
 
 def check_strategy_original(df):
@@ -483,6 +489,75 @@ def check_strategy_dkqs(df):
     except Exception:
         return False, None
 
+def check_strategy_jgzb_bottom(df):
+    """
+    策略 E：底部變色 (JGZB888 藍線 ＋ 底部勾頭 ＋ 空頭動能縮減)
+    """
+    try:
+        if len(df) < 280: return False, None
+
+        close = df['Close']
+        high = df['High']
+        low = df['Low']
+        volume = df['Volume']
+
+        # 基礎防線：5日均量 >= 800 張
+        vol_ma5 = float(volume.rolling(5).mean().iloc[-1])
+        if vol_ma5 < 800000: return False, None
+
+        # 1. XMA271 := MA(CLOSE, 271)
+        xma271 = close.rolling(271).mean()
+        curr_c = float(close.iloc[-1])
+        curr_xma271 = float(xma271.iloc[-1])
+        if math.isnan(curr_xma271): return False, None
+
+        # 2. 空頭動能計算
+        x_1 = (close * 2 + high + low) / 4 * 10
+        x_2 = x_1.ewm(span=13, adjust=False).mean() - x_1.ewm(span=34, adjust=False).mean()
+        x_3 = x_2.ewm(span=5, adjust=False).mean()
+        x_4 = 2 * (x_2 - x_3) * 5.5
+        bear_mom = x_4.clip(upper=0)
+
+        # 3. 密碼數值計算 (還原通達信 SMA 權重平滑)
+        llv55 = low.rolling(55).min()
+        hhv55 = high.rolling(55).max()
+        denom = (hhv55 - llv55).replace(0, np.nan)
+        rsv55 = (close - llv55) / denom * 100
+        k55 = rsv55.ewm(alpha=1/5, adjust=False).mean()
+        d55 = k55.ewm(alpha=1/3, adjust=False).mean()
+        x_16 = 3 * k55 - 2 * d55
+        pw_raw = x_16.ewm(span=3, adjust=False).mean()
+        pw = pw_raw.clip(lower=0, upper=100)
+
+        curr_pw, prev_pw = float(pw.iloc[-1]), float(pw.iloc[-2])
+        curr_bear, prev_bear = float(bear_mom.iloc[-1]), float(bear_mom.iloc[-2])
+
+        if any(math.isnan(v) for v in [curr_pw, prev_pw, curr_bear, prev_bear]):
+            return False, None
+
+        # 4. 方案 2 核心判定：低位變色藍線 + 底部條件 (勾頭且空頭動能縮減)
+        is_blue_line = (curr_pw < 10) and (curr_c > curr_xma271)
+        is_bottom_hook = (curr_pw > prev_pw) and (curr_bear > prev_bear)
+
+        if is_blue_line and is_bottom_hook:
+            curr_ma5 = float(close.rolling(5).mean().iloc[-1])
+            curr_ma10 = float(close.rolling(10).mean().iloc[-1])
+            curr_ma20 = float(close.rolling(20).mean().iloc[-1])
+            curr_ma300 = float(close.rolling(300).mean().iloc[-1]) if len(df) >= 300 else float('nan')
+
+            return True, {
+                "tag": "底部變色",
+                "price": round(curr_c, 2),
+                "ma5": round(curr_ma5, 2),
+                "ma10": round(curr_ma10, 2),
+                "ma20": round(curr_ma20, 2),
+                "ma300": round(curr_ma300, 2) if not math.isnan(curr_ma300) else 0.0
+            }
+
+        return False, None
+    except Exception:
+        return False, None
+
 
 # ==========================================
 # 4. 更新歷史績效 (改為 K棒數計算)
@@ -668,6 +743,7 @@ def run_scanner():
                     is_match_2, info_2 = check_strategy_vcp_pro(df)
                     is_match_3, info_3 = check_strategy_n_shape(df)
                     is_match_4, info_4 = check_strategy_dkqs(df)
+                    is_match_5, info_5 = check_strategy_jgzb_bottom(df)
                     
                     final_match = False
                     final_info = {}
@@ -689,6 +765,10 @@ def run_scanner():
                         final_match = True
                         if not final_info: final_info = info_4
                         strategy_tags.append("DKQS轉多")
+                    if is_match_5:
+                        final_match = True
+                        if not final_info: final_info = info_5
+                        strategy_tags.append("底部變色")
                     
                     if final_match:
                         name = raw_code
