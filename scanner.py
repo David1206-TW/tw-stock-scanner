@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-台股自動掃描策略機器人 (Scanner Bot) - V59.8 分時補齊＋即時全市場清單版
+台股自動掃描策略機器人 (Scanner Bot) - V59.9 分時補齊＋即時全市場清單版
 
 【版本資訊】
 Base Version: V58.4
@@ -408,7 +408,7 @@ def get_all_tickers(official_quotes=None):
 
 def check_strategy_original(df):
     """
-    策略 A：拉回佈局 (含交易日扣抵值過濾)
+    策略 A：拉回佈局 (雙軌版：原溫和拉回 ＋ 標準黑龍洗盤)
     """
     if len(df) < 310: return False, None
     
@@ -449,47 +449,70 @@ def check_strategy_original(df):
     
     curr_vol_ma5 = float(vol_ma5.iloc[-1])
 
-    # === 0. 風控排除 ===
+    # === 0. 風控排除 (共用：墓碑線、20日扣抵值) ===
     upper_shadow = curr_h - max(curr_c, curr_o)
     lower_shadow = min(curr_c, curr_o) - curr_l
     if (upper_shadow / curr_c > 0.002) and (lower_shadow / curr_c < 0.001): return False, None
-    if prev_l > 0 and (prev_l - curr_l) / prev_l > 0.015: return False, None
     deduction_20 = float(close.iloc[-20])
     if curr_c < deduction_20: return False, None
 
-    # === 1. 基本過濾 ===
+    # === 1. 基本過濾 (完全保留) ===
     if math.isnan(curr_ma300): return False, None 
     if curr_c < curr_ma300: return False, None    
     if curr_vol_ma5 < 1000000: return False, None 
 
-    # === 2. 策略核心 ===
+    # === 2. 策略核心 (共用底線 + 雙軌判定) ===
     if curr_c <= curr_ma120 or curr_c <= curr_ma60: return False, None
     if math.isnan(curr_ma240): return False, None
-    if not (curr_ma10 > curr_ma60 > curr_ma120 > curr_ma240): return False, None
-    
-    bias_ma60 = (curr_c - curr_ma60) / curr_ma60
-    if bias_ma60 >= 0.25: return False, None
-    
-    mas = [curr_ma5, curr_ma10, curr_ma20]
-    ma_divergence = (max(mas) - min(mas)) / min(mas)
-    if ma_divergence >= 0.08: return False, None
-    
     if curr_v >= curr_vol_ma5: return False, None
     if curr_c <= curr_ma12: return False, None
-    
-    daily_range_pct = (curr_h - curr_l) / prev_c
-    if daily_range_pct >= 0.045: return False, None
-    entity_pct = abs(curr_c - curr_o) / prev_c
-    if entity_pct >= 0.025: return False, None
 
-    return True, {
-        "tag": "拉回佈局",
-        "price": round(curr_c, 2),
-        "ma5": round(close.rolling(5).mean().iloc[-1], 2),
-        "ma10": round(curr_ma10, 2),
-        "ma20": round(curr_ma20, 2),
-        "ma300": round(curr_ma300, 2)
-    }
+    bias_ma60 = (curr_c - curr_ma60) / curr_ma60
+    mas = [curr_ma5, curr_ma10, curr_ma20]
+    ma_divergence = (max(mas) - min(mas)) / min(mas)
+    daily_range_pct = (curr_h - curr_l) / prev_c
+    entity_pct = abs(curr_c - curr_o) / prev_c
+
+    # 軌道 1：原版溫和拉回佈局 (100% 保留原有嚴格條件)
+    not_break_prev_low = not (prev_l > 0 and (prev_l - curr_l) / prev_l > 0.015)
+    cond_pullback = (
+        not_break_prev_low
+        and (curr_ma10 > curr_ma60 > curr_ma120 > curr_ma240)
+        and bias_ma60 < 0.25
+        and ma_divergence < 0.08
+        and daily_range_pct < 0.045
+        and entity_pct < 0.025
+    )
+
+    # 軌道 2：標準黑龍洗盤 (開高量縮壓回、回測糾結均線留腳守穩)
+    support_top = max(mas)
+    dist_to_support = (curr_c - support_top) / support_top if support_top > 0 else 1.0
+    cond_black_dragon = (
+        (curr_ma10 > curr_ma60) and (curr_c > curr_ma240)  # 多頭結構 (同時容許初升段飆股)
+        and bias_ma60 < 0.40                               # 季線乖離放寬至 40%
+        and ma_divergence < 0.05                           # 5/10/20MA 必須高度收斂 (<5%)
+        and curr_c < curr_o                                # 實體黑K
+        and curr_o >= prev_c * 0.99                        # 開高或平盤開 (排除開低走低接刀)
+        and entity_pct <= 0.065                            # 實體黑K <= 6.5% (排除長黑倒貨)
+        and curr_c >= prev_l                               # 破底禁買令：收盤守住前低之上
+        and curr_c > support_top                           # 收盤站穩 5/10/20MA
+        and dist_to_support <= 0.035                       # 量化距離：緊貼支撐上緣 <= 3.5%
+        and curr_l <= support_top * 1.015                  # 盤中低點確實回測支撐帶
+        and (lower_shadow / curr_c) >= 0.01                # 至少留 1% 下影線防守
+    )
+
+    if cond_pullback or cond_black_dragon:
+        tag_name = "拉回佈局" if cond_pullback else "黑龍洗盤"
+        return True, {
+            "tag": tag_name,
+            "price": round(curr_c, 2),
+            "ma5": round(curr_ma5, 2),
+            "ma10": round(curr_ma10, 2),
+            "ma20": round(curr_ma20, 2),
+            "ma300": round(curr_ma300, 2)
+        }
+
+    return False, None
 
 def check_strategy_vcp_pro(df):
     """
@@ -765,32 +788,38 @@ def check_strategy_dkqs(df):
 
 def check_strategy_jgzb_bottom(df):
     """
-    策略 E：底部變色 (JGZB888 藍線 ＋ 底部勾頭 ＋ 空頭動能縮減)
+    策略 E：底部變色 (JGZB888 雙段版：左側藍線勾頭 ＋ 右側底部放量反攻)
+    1. 左側勾頭：密碼數值 < 12、收盤 > MA271、密碼數值與動能 X_4 同步向上。
+    2. 右側反攻：近 15 日內密碼數值曾 < 15、今日仍在 50 中軸以下且 > MA271、
+                 收紅K剛站回 MA20 (前3日內曾 <= MA20) 且站上 MA5、量能放大且動能向上。
     """
     try:
         if len(df) < 280: return False, None
 
         close = df['Close']
+        open_p = df['Open']
         high = df['High']
         low = df['Low']
         volume = df['Volume']
 
         # 基礎防線：5日均量 >= 800 張
         vol_ma5 = float(volume.rolling(5).mean().iloc[-1])
-        if vol_ma5 < 800000: return False, None
+        vol_ma20 = float(volume.rolling(20).mean().iloc[-1])
+        if math.isnan(vol_ma5) or vol_ma5 < 800000: return False, None
 
         # 1. XMA271 := MA(CLOSE, 271)
         xma271 = close.rolling(271).mean()
         curr_c = float(close.iloc[-1])
+        curr_o = float(open_p.iloc[-1])
+        curr_v = float(volume.iloc[-1])
         curr_xma271 = float(xma271.iloc[-1])
         if math.isnan(curr_xma271): return False, None
 
-        # 2. 空頭動能計算
+        # 2. 原始動能 X_4 (不截斷為 0，避免強勢反彈翻正後 0 > 0 誤判為 False)
         x_1 = (close * 2 + high + low) / 4 * 10
         x_2 = x_1.ewm(span=13, adjust=False).mean() - x_1.ewm(span=34, adjust=False).mean()
         x_3 = x_2.ewm(span=5, adjust=False).mean()
         x_4 = 2 * (x_2 - x_3) * 5.5
-        bear_mom = x_4.clip(upper=0)
 
         # 3. 密碼數值計算 (還原通達信 SMA 權重平滑)
         llv55 = low.rolling(55).min()
@@ -804,19 +833,44 @@ def check_strategy_jgzb_bottom(df):
         pw = pw_raw.clip(lower=0, upper=100)
 
         curr_pw, prev_pw = float(pw.iloc[-1]), float(pw.iloc[-2])
-        curr_bear, prev_bear = float(bear_mom.iloc[-1]), float(bear_mom.iloc[-2])
+        curr_x4, prev_x4 = float(x_4.iloc[-1]), float(x_4.iloc[-2])
+        recent_pw_min = float(pw.iloc[-15:].min())
 
-        if any(math.isnan(v) for v in [curr_pw, prev_pw, curr_bear, prev_bear]):
+        ma5 = close.rolling(5).mean()
+        ma10 = close.rolling(10).mean()
+        ma20 = close.rolling(20).mean()
+        curr_ma5 = float(ma5.iloc[-1])
+        curr_ma10 = float(ma10.iloc[-1])
+        curr_ma20 = float(ma20.iloc[-1])
+
+        if any(math.isnan(v) for v in [curr_pw, prev_pw, curr_x4, prev_x4, recent_pw_min, curr_ma5, curr_ma20, vol_ma20]):
             return False, None
 
-        # 4. 方案 2 核心判定：低位變色藍線 + 底部條件 (勾頭且空頭動能縮減)
-        is_blue_line = (curr_pw < 10) and (curr_c > curr_xma271)
-        is_bottom_hook = (curr_pw > prev_pw) and (curr_bear > prev_bear)
+        # 共用核心：長線守住 MA271 ＋ 密碼與動能雙向上
+        above_xma271 = curr_c > curr_xma271
+        momentum_up = (curr_pw > prev_pw) and (curr_x4 > prev_x4)
 
-        if is_blue_line and is_bottom_hook:
-            curr_ma5 = float(close.rolling(5).mean().iloc[-1])
-            curr_ma10 = float(close.rolling(10).mean().iloc[-1])
-            curr_ma20 = float(close.rolling(20).mean().iloc[-1])
+        # 觸發段 1 (左側)：底部藍線內勾頭
+        cond_left_bottom = above_xma271 and (curr_pw < 12) and momentum_up
+
+        # 觸發段 2 (右側)：剛從底部藍線區發動，帶量紅K站回月線 (專抓 6213 類強勢反彈)
+        was_in_bottom = recent_pw_min < 15
+        below_midline = curr_pw < 50
+        is_red_k = curr_c > curr_o
+        just_reclaimed_ma20 = (curr_c > curr_ma20) and (curr_c > curr_ma5) and bool((close.iloc[-4:-1] <= ma20.iloc[-4:-1]).any())
+        vol_ignite = (curr_v > vol_ma20) or (vol_ma5 > vol_ma20)
+
+        cond_right_rebound = (
+            above_xma271
+            and was_in_bottom
+            and below_midline
+            and momentum_up
+            and is_red_k
+            and just_reclaimed_ma20
+            and vol_ignite
+        )
+
+        if cond_left_bottom or cond_right_rebound:
             curr_ma300 = float(close.rolling(300).mean().iloc[-1]) if len(df) >= 300 else float('nan')
 
             return True, {
@@ -831,7 +885,6 @@ def check_strategy_jgzb_bottom(df):
         return False, None
     except Exception:
         return False, None
-
 
 # ==========================================
 # 4. 更新歷史績效 (改為 K棒數計算)
@@ -1004,6 +1057,7 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
                 (5, 'perf_5d'),
                 (10, 'perf_10d'),
                 (20, 'perf_20d'),
+                (30, 'perf_30d'),
                 (60, 'perf_60d'),
                 (120, 'perf_120d')
             ]
@@ -1083,7 +1137,7 @@ def run_scanner():
                     if is_match_1:
                         final_match = True
                         final_info = info_1
-                        strategy_tags.append("拉回佈局")
+                        strategy_tags.append(info_1["tag"])
                     if is_match_2:
                         final_match = True
                         if not final_info: final_info = info_2
