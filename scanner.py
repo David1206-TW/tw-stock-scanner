@@ -787,41 +787,40 @@ def check_strategy_dkqs(df):
         return False, None
 
 def check_strategy_jgzb_bottom(df):
-    """
-    策略 E：底部變色 (JGZB888 雙段版：左側藍線勾頭 ＋ 右側底部放量反攻)
-    1. 左側勾頭：密碼數值 < 12、收盤 > MA271、密碼數值與動能 X_4 同步向上。
-    2. 右側反攻：近 15 日內密碼數值曾 < 15、今日仍在 50 中軸以下且 > MA271、
-                 收紅K剛站回 MA20 (前3日內曾 <= MA20) 且站上 MA5、量能放大且動能向上。
+   """
+    策略 E：底部變色 (純粹富途 JGZB888 藍線地板第一槍版)
+    1. 基礎防線：5日均量 >= 800 張。
+    2. 嚴守原公式低位變色藍線：密碼數值 < 10 且 收盤價 > MA(271)。
+    3. 破除 0 值鈍化：以未截斷之「密碼原值」拐頭向上 ＋ 空頭動能剛縮腳 (昨日 < 0 且 今日 > 昨日)，提早抓出止跌點。
+    4. 地板位階防追高：距近 10 日最低收盤 <= 7%、距 5MA 乖離 <= 3.5%、當日漲幅介於 -1.5% ~ +6.0%。
     """
     try:
         if len(df) < 280: return False, None
 
         close = df['Close']
-        open_p = df['Open']
         high = df['High']
         low = df['Low']
         volume = df['Volume']
 
         # 基礎防線：5日均量 >= 800 張
         vol_ma5 = float(volume.rolling(5).mean().iloc[-1])
-        vol_ma20 = float(volume.rolling(20).mean().iloc[-1])
         if math.isnan(vol_ma5) or vol_ma5 < 800000: return False, None
 
         # 1. XMA271 := MA(CLOSE, 271)
         xma271 = close.rolling(271).mean()
         curr_c = float(close.iloc[-1])
-        curr_o = float(open_p.iloc[-1])
-        curr_v = float(volume.iloc[-1])
+        prev_c = float(close.iloc[-2])
         curr_xma271 = float(xma271.iloc[-1])
-        if math.isnan(curr_xma271): return False, None
+        if prev_c <= 0 or math.isnan(curr_xma271): return False, None
 
-        # 2. 原始動能 X_4 (不截斷為 0，避免強勢反彈翻正後 0 > 0 誤判為 False)
+        # 2. 原公式空頭動能計算：空头动能 := MIN(X_4, 0)
         x_1 = (close * 2 + high + low) / 4 * 10
         x_2 = x_1.ewm(span=13, adjust=False).mean() - x_1.ewm(span=34, adjust=False).mean()
         x_3 = x_2.ewm(span=5, adjust=False).mean()
         x_4 = 2 * (x_2 - x_3) * 5.5
+        bear_mom = x_4.clip(upper=0)
 
-        # 3. 密碼數值計算 (還原通達信 SMA 權重平滑)
+        # 3. 原公式密碼數值計算 (保留未截斷的 pw_raw 破除 0 值鈍化)
         llv55 = low.rolling(55).min()
         hhv55 = high.rolling(55).max()
         denom = (hhv55 - llv55).replace(0, np.nan)
@@ -832,9 +831,9 @@ def check_strategy_jgzb_bottom(df):
         pw_raw = x_16.ewm(span=3, adjust=False).mean()
         pw = pw_raw.clip(lower=0, upper=100)
 
-        curr_pw, prev_pw = float(pw.iloc[-1]), float(pw.iloc[-2])
-        curr_x4, prev_x4 = float(x_4.iloc[-1]), float(x_4.iloc[-2])
-        recent_pw_min = float(pw.iloc[-15:].min())
+        curr_pw = float(pw.iloc[-1])
+        curr_pw_raw, prev_pw_raw = float(pw_raw.iloc[-1]), float(pw_raw.iloc[-2])
+        curr_bear, prev_bear = float(bear_mom.iloc[-1]), float(bear_mom.iloc[-2])
 
         ma5 = close.rolling(5).mean()
         ma10 = close.rolling(10).mean()
@@ -843,34 +842,29 @@ def check_strategy_jgzb_bottom(df):
         curr_ma10 = float(ma10.iloc[-1])
         curr_ma20 = float(ma20.iloc[-1])
 
-        if any(math.isnan(v) for v in [curr_pw, prev_pw, curr_x4, prev_x4, recent_pw_min, curr_ma5, curr_ma20, vol_ma20]):
+        if any(math.isnan(v) for v in [curr_pw, curr_pw_raw, prev_pw_raw, curr_bear, prev_bear, curr_ma5, curr_ma10, curr_ma20]):
             return False, None
 
-        # 共用核心：長線守住 MA271 ＋ 密碼與動能雙向上
-        above_xma271 = curr_c > curr_xma271
-        momentum_up = (curr_pw > prev_pw) and (curr_x4 > prev_x4)
+        # === 核心判定 1：嚴守原公式「低位變色藍線」 ===
+        is_blue_line = (curr_pw < 10) and (curr_c > curr_xma271)
 
-        # 觸發段 1 (左側)：底部藍線內勾頭
-        cond_left_bottom = above_xma271 and (curr_pw < 12) and momentum_up
+        # === 核心判定 2：原公式「底部條件」提早版 (空頭賣壓剛縮腳 ＋ 密碼原值剛勾頭) ===
+        is_bottom_turn = (prev_bear < 0) and (curr_bear > prev_bear) and (curr_pw_raw > prev_pw_raw)
 
-        # 觸發段 2 (右側)：剛從底部藍線區發動，帶量紅K站回月線 (專抓 6213 類強勢反彈)
-        was_in_bottom = recent_pw_min < 15
-        below_midline = curr_pw < 50
-        is_red_k = curr_c > curr_o
-        just_reclaimed_ma20 = (curr_c > curr_ma20) and (curr_c > curr_ma5) and bool((close.iloc[-4:-1] <= ma20.iloc[-4:-1]).any())
-        vol_ignite = (curr_v > vol_ma20) or (vol_ma5 > vol_ma20)
+        # === 核心判定 3：地板位階防追高 (絕不抓已漲好幾天或鎖漲停) ===
+        min_close_10d = float(close.iloc[-10:].min())
+        if min_close_10d <= 0: return False, None
+        rebound_from_low = (curr_c - min_close_10d) / min_close_10d
+        bias_ma5 = (curr_c - curr_ma5) / curr_ma5 if curr_ma5 > 0 else 1.0
+        daily_chg = (curr_c - prev_c) / prev_c
 
-        cond_right_rebound = (
-            above_xma271
-            and was_in_bottom
-            and below_midline
-            and momentum_up
-            and is_red_k
-            and just_reclaimed_ma20
-            and vol_ignite
+        is_at_floor = (
+            (rebound_from_low <= 0.07)          # 離近 10 日最低收盤漲幅 <= 7%
+            and (bias_ma5 <= 0.035)             # 緊貼 5MA，不追已拉開乖離的股票
+            and (-0.015 <= daily_chg <= 0.06)   # 剛止跌或小紅起漲，不接暴跌刀也不追漲停
         )
 
-        if cond_left_bottom or cond_right_rebound:
+        if is_blue_line and is_bottom_turn and is_at_floor:
             curr_ma300 = float(close.rolling(300).mean().iloc[-1]) if len(df) >= 300 else float('nan')
 
             return True, {
