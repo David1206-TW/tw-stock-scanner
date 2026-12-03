@@ -56,6 +56,7 @@
                         <span id="filter-tag" class="hidden text-[10px] bg-blue-900/50 text-blue-200 px-2 py-0.5 rounded border border-blue-700 flex items-center whitespace-nowrap"><span id="filter-name">族群</span><button onclick="app.clearFilter()" class="ml-2 hover:text-white"><i class="fa-solid fa-times"></i></button></span>
                         <span id="data-count" class="text-[10px] text-gray-400 font-mono whitespace-nowrap">總: 0</span>
                         <span class="flex items-center gap-1 text-[10px] text-blue-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block"></span>拉回:<span id="count-pullback" class="font-bold">0</span></span>
+                        <span class="flex items-center gap-1 text-[10px] text-amber-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 inline-block"></span>黑龍:<span id="count-dragon" class="font-bold">0</span></span>
                         <span class="flex items-center gap-1 text-[10px] text-purple-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-purple-400 inline-block"></span>VCP:<span id="count-vcp" class="font-bold">0</span></span>
                         <span class="flex items-center gap-1 text-[10px] text-orange-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-orange-400 inline-block"></span>N字:<span id="count-nshape" class="font-bold">0</span></span>
                         <span class="flex items-center gap-1 text-[10px] text-cyan-300 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block"></span>雙月:<span id="count-breakout" class="font-bold">0</span></span>
@@ -166,6 +167,7 @@
                     btnMaFilter: document.getElementById('btn-ma-filter'),
                     winRateBadge: document.getElementById('win-rate-badge'),
                     countPullback: document.getElementById('count-pullback'),
+                    countDragon: document.getElementById('count-dragon'),
                     countVcp: document.getElementById('count-vcp'),
                     countNShape: document.getElementById('count-nshape'),
                     countBreakout: document.getElementById('count-breakout'),
@@ -256,6 +258,7 @@
                                 const note = stock.note || '';
                                 const hasVCP = note.includes('Strict-VCP');
                                 const hasPullback = note.includes('拉回佈局');
+                                const hasDragon = note.includes('黑龍洗盤');
                                 const hasNShape = note.includes('N字形');
                                 const hasBreakout = note.includes('雙月整理突破');
                                 const hasDkqs = note.includes('DKQS轉多');
@@ -264,12 +267,14 @@
                                 let matchCount = 0;
                                 if(hasVCP) matchCount++;
                                 if(hasPullback) matchCount++;
+                                if(hasDragon) matchCount++;
                                 if(hasNShape) matchCount++;
                                 if(hasBreakout) matchCount++;
                                 if(hasDkqs) matchCount++;
                                 if(hasBottom) matchCount++;
 
                                 if (matchCount >= 2) strategy = '多策略';
+                                else if (hasDragon) strategy = '黑龍';
                                 else if (hasBottom) strategy = '底部';
                                 else if (hasDkqs) strategy = 'DKQS';
                                 else if (hasNShape) strategy = 'N字形';
@@ -387,6 +392,7 @@
                     let strategyBadge = '';
                     if (s.strategy === 'VCP') strategyBadge = '<span class="text-[9px] text-purple-300 bg-purple-900/40 px-1 py-0.5 rounded border border-purple-700/50">VCP</span>';
                     else if (s.strategy === '拉回') strategyBadge = '<span class="text-[9px] text-blue-300 bg-blue-900/40 px-1 py-0.5 rounded border border-blue-700/50">拉回</span>';
+                    else if (s.strategy === '黑龍') strategyBadge = '<span class="text-[9px] text-amber-300 bg-amber-900/40 px-1 py-0.5 rounded border border-amber-700/50">黑龍</span>';
                     else if (s.strategy === 'N字形') strategyBadge = '<span class="text-[9px] text-orange-300 bg-orange-900/40 px-1 py-0.5 rounded border border-orange-700/50">N字</span>';
                     else if (s.strategy === '雙月') strategyBadge = '<span class="text-[9px] text-cyan-300 bg-cyan-900/40 px-1 py-0.5 rounded border border-cyan-700/50">雙月</span>';
                     else if (s.strategy === 'DKQS') strategyBadge = '<span class="text-[9px] text-rose-300 bg-rose-900/40 px-1 py-0.5 rounded border border-rose-700/50">DKQS</span>';
@@ -444,6 +450,7 @@
                 }
 
                 let pbCount = 0;
+                let dragonCount = 0;
                 let vcpCount = 0;
                 let nShapeCount = 0;
                 let breakoutCount = 0;
@@ -451,6 +458,7 @@
                 let bottomCount = 0;
                 list.forEach(s => {
                     if (s.note && s.note.includes('拉回佈局')) pbCount++;
+                    if (s.note && s.note.includes('黑龍洗盤')) dragonCount++;
                     if (s.note && s.note.includes('Strict-VCP')) vcpCount++;
                     if (s.note && s.note.includes('N字形')) nShapeCount++;
                     if (s.note && s.note.includes('雙月整理突破')) breakoutCount++;
@@ -458,6 +466,7 @@
                     if (s.note && s.note.includes('底部變色')) bottomCount++;
                 });
                 this.ui.countPullback.innerText = pbCount;
+                this.ui.countDragon.innerText = dragonCount;
                 this.ui.countVcp.innerText = vcpCount;
                 this.ui.countNShape.innerText = nShapeCount;
                 this.ui.countBreakout.innerText = breakoutCount;
@@ -498,6 +507,7 @@
                     let noteHtml = stock.note || '';
                     noteHtml = noteHtml.replace('Strict-VCP', '<span class="text-purple-300 bg-purple-900/30 px-1 rounded border border-purple-700/50">VCP</span>')
                                        .replace('拉回佈局', '<span class="text-blue-300 bg-blue-900/30 px-1 rounded border border-blue-700/50">拉回</span>')
+                                       .replace('黑龍洗盤', '<span class="text-amber-300 bg-amber-900/30 px-1 rounded border border-amber-700/50">黑龍</span>')
                                        .replace('N字形', '<span class="text-orange-300 bg-orange-900/30 px-1 rounded border border-orange-700/50">N字</span>')
                                        .replace('雙月整理突破', '<span class="text-cyan-300 bg-cyan-900/30 px-1 rounded border border-cyan-700/50">雙月</span>')
                                        .replace('DKQS轉多', '<span class="text-rose-300 bg-rose-900/30 px-1 rounded border border-rose-700/50">DKQS</span>')
