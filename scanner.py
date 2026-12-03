@@ -787,7 +787,7 @@ def check_strategy_dkqs(df):
         return False, None
 
 def check_strategy_jgzb_bottom(df):
-   """
+    """
     策略 E：底部變色 (純粹富途 JGZB888 藍線地板第一槍版)
     1. 基礎防線：5日均量 >= 800 張。
     2. 嚴守原公式低位變色藍線：密碼數值 < 10 且 收盤價 > MA(271)。
