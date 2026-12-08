@@ -1,5 +1,5 @@
 {
-  "date": "2026/12/08 19:25:20",
+  "date": "2026/12/09 01:06:17",
   "source": "GitHub Actions",
   "list": [
     {
@@ -17,6 +17,29 @@
       "latest_price": 51.6,
       "roi": 0.0,
       "daily_change": 0.98,
+      "perf_1d": null,
+      "perf_5d": null,
+      "perf_10d": null,
+      "perf_20d": null,
+      "perf_30d": null,
+      "perf_60d": null,
+      "perf_120d": null
+    },
+    {
+      "id": "1216",
+      "name": "統一",
+      "group": "食品",
+      "type": "上市",
+      "price": 77.1,
+      "ma5": 76.2,
+      "ma10": 77.14,
+      "changeRate": 1.85,
+      "isValid": true,
+      "note": "拉回佈局 / MA300 73.44",
+      "buy_price": 77.1,
+      "latest_price": 77.1,
+      "roi": 0.0,
+      "daily_change": 1.85,
       "perf_1d": null,
       "perf_5d": null,
       "perf_10d": null,
