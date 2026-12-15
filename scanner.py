@@ -373,9 +373,10 @@ def get_all_tickers(official_quotes=None):
 
 def check_strategy_original(df):
     """
-    策略 A：拉回佈局 (V60.0 雙軌版：V54多排拉回 ＋ 標準黑龍洗盤)
-    - 已移除墓碑線排除與 20 日扣抵值排除
-    - 軌道 1 多頭排列還原為 MA10 > MA20 > MA60
+    策略 A：拉回佈局 (V60.1 雙軌獨立版：溫和拉回 ＋ 放寬量能黑龍洗盤)
+    - 軌道 1 (拉回佈局)：MA10 > MA20 > MA60；量能微放寬 (<= 1.15倍5日均量 或 < 昨日量)。
+    - 軌道 2 (黑龍洗盤)：量能放寬至 0.5~2.5倍5日均量；開高壓回黑K、收盤容許 -3%~+5% (不強制收紅)、
+                        收盤守前低、拿掉下影線與均線糾結門檻，涵蓋強勢飆股與區間反彈黑龍。
     """
     if len(df) < 310: return False, None
     
@@ -404,6 +405,7 @@ def check_strategy_original(df):
     
     prev_c = float(close.iloc[-2])
     prev_l = float(low.iloc[-2])
+    prev_v = float(volume.iloc[-2])
     if prev_c <= 0 or curr_c <= 0: return False, None
     
     curr_ma5 = float(ma5.iloc[-1])
@@ -418,26 +420,31 @@ def check_strategy_original(df):
     curr_vol_ma5 = float(vol_ma5.iloc[-1])
 
     # === 1. 基本過濾 (長線保護 + 流動性) ===
-    if math.isnan(curr_ma300) or math.isnan(curr_vol_ma5): return False, None 
+    check_vals = [curr_ma5, curr_ma10, curr_ma12, curr_ma20, curr_ma60, curr_ma120, curr_ma240, curr_ma300, curr_vol_ma5]
+    if any(math.isnan(v) or v <= 0 for v in check_vals): return False, None
     if curr_c < curr_ma300: return False, None    
     if curr_vol_ma5 < 1000000: return False, None 
-
-    # === 2. 策略核心 (共用底線 + 雙軌判定) ===
     if curr_c <= curr_ma120 or curr_c <= curr_ma60: return False, None
-    if curr_v >= curr_vol_ma5: return False, None
-    if curr_c <= curr_ma12: return False, None
 
+    # === 2. 指標計算 ===
     bias_ma60 = (curr_c - curr_ma60) / curr_ma60
+    bias_ma20 = (curr_c - curr_ma20) / curr_ma20
     mas = [curr_ma5, curr_ma10, curr_ma20]
     ma_divergence = (max(mas) - min(mas)) / min(mas)
     daily_range_pct = (curr_h - curr_l) / prev_c
     entity_pct = abs(curr_c - curr_o) / prev_c
-    lower_shadow = min(curr_c, curr_o) - curr_l
+    daily_chg = (curr_c - prev_c) / prev_c
+    vol_ratio = curr_v / curr_vol_ma5
 
-    # 軌道 1：原版溫和拉回佈局 (多頭排列還原為 V54 的 MA10 > MA20 > MA60)
+    # ==========================================
+    # 軌道 1：原版溫和拉回佈局 (微放寬量能至 <= 1.15倍5日均量 或 較昨日量縮)
+    # ==========================================
     not_break_prev_low = not (prev_l > 0 and (prev_l - curr_l) / prev_l > 0.015)
+    vol_ok_pullback = (vol_ratio <= 1.15) or (prev_v > 0 and curr_v < prev_v)
     cond_pullback = (
         not_break_prev_low
+        and vol_ok_pullback
+        and (curr_c > curr_ma12)
         and (curr_ma10 > curr_ma20) and (curr_ma20 > curr_ma60)
         and bias_ma60 < 0.25
         and ma_divergence < 0.08
@@ -445,22 +452,29 @@ def check_strategy_original(df):
         and entity_pct < 0.025
     )
 
-    # 軌道 2：標準黑龍洗盤 (開高量縮壓回、回測糾結均線留腳守穩)
-    support_top = max(mas)
-    dist_to_support = (curr_c - support_top) / support_top if support_top > 0 else 1.0
+    # ==========================================
+    # 軌道 2：標準黑龍洗盤 (放寬量能、開高壓回黑K、容許小跌 -3%~+5%)
+    # ==========================================
+    vol_ok_dragon = (0.50 <= vol_ratio <= 2.50)            # 涵蓋量縮洗盤與換手放量，排除爆天量倒貨
+    support_ok_dragon = (
+        (curr_c > curr_ma20)                               # 站穩月線 (華經、資通)
+        or (curr_c >= curr_ma5 and curr_c >= curr_ma20 * 0.97)  # 區間反彈守住5MA且緊貼月線 (華航)
+    )
+    near_ma5_dragon = (curr_ma5 * 0.96 <= curr_c <= curr_ma5 * 1.08)
+
     cond_black_dragon = (
-        (not math.isnan(curr_ma240))
-        and (curr_ma10 > curr_ma60) and (curr_c > curr_ma240)  # 多頭結構 (同時容許初升段飆股)
-        and bias_ma60 < 0.40                                   # 季線乖離放寬至 40%
-        and ma_divergence < 0.05                               # 5/10/20MA 必須高度收斂 (<5%)
-        and curr_c < curr_o                                    # 實體黑K
-        and curr_o >= prev_c * 0.99                            # 開高或平盤開 (排除開低走低接刀)
-        and entity_pct <= 0.065                                # 實體黑K <= 6.5% (排除長黑倒貨)
-        and curr_c >= prev_l                                   # 破底禁買令：收盤守住前低之上
-        and curr_c > support_top                               # 收盤站穩 5/10/20MA
-        and dist_to_support <= 0.035                           # 量化距離：緊貼支撐上緣 <= 3.5%
-        and curr_l <= support_top * 1.015                      # 盤中低點確實回測支撐帶
-        and (lower_shadow / curr_c) >= 0.01                    # 至少留 1% 下影線防守
+        (curr_c > curr_ma240)
+        and (curr_ma10 >= curr_ma60 * 0.98)                # 中期多頭架構 (容許剛反彈微糾結)
+        and bias_ma60 < 0.40                               # 季線乖離上限 40%
+        and bias_ma20 <= 0.12                              # 距月線乖離 <= 12% (防高檔追高)
+        and vol_ok_dragon
+        and (curr_o > prev_c)                              # 開高於昨收
+        and (curr_c < curr_o)                              # 壓回收實體黑K
+        and (-0.03 <= daily_chg <= 0.05)                   # 容許小跌至 -3% 到收紅 +5% (不強制收紅)
+        and (entity_pct <= 0.07)                           # 實體黑K <= 7% (排除長黑灌殺)
+        and (curr_c >= prev_l)                             # 破底防線：收盤守住昨日低點之上
+        and support_ok_dragon
+        and near_ma5_dragon
     )
 
     if cond_pullback or cond_black_dragon:
@@ -475,8 +489,7 @@ def check_strategy_original(df):
         }
 
     return False, None
-
-def check_strategy_vcp_pro(df):
+  def check_strategy_vcp_pro(df): 
     """
     策略 B：Strict VCP (V60.0)
     - 已移除墓碑線排除與 20 日扣抵值排除
