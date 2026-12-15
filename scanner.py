@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-台股自動掃描策略機器人 (Scanner Bot) - V60.0 策略鬆綁與 5日均量優化版
+台股自動掃描策略機器人 (Scanner Bot) - V60.1 黑龍放寬量能與雙軌獨立版
 
 【版本資訊】
-Base Version: V59.9
-Update V59.4:
+Base Version: V60.0
+Update V59.4 ~ V59.8:
 1. [策略新增] 新增策略 D「DKQS轉多」(富途牛牛 12/50 EXPMA 綠帶翻紅帶起漲第一槍)。
 Update V59.5:
 1. [策略新增] 新增策略 E「底部變色」(JGZB888 藍線低位變色 ＋ 密碼數值勾頭 ＋ 空頭動能縮減)。
