@@ -1,77 +1,42 @@
 # -*- coding: utf-8 -*-
 """
-台股自動掃描策略機器人 (Scanner Bot) - V59.9 分時補齊＋即時全市場清單版
+台股自動掃描策略機器人 (Scanner Bot) - V60.0 策略鬆綁與 5日均量優化版
 
 【版本資訊】
-Base Version: V58.4
-Update V58.5:
-1. [MA定義確認] 代碼中的 MA (rolling) 本身即為 K棒定義，無需修改。
-2. [ROI優化] 將歷史績效追蹤從「日曆天」改為「K棒數 (Trading Days)」。
-Update V58.8:
-1. [策略C極限壓縮] 距離前高的容忍值縮小至 -1% ~ +2%，只抓「貼臉前高」。
-Update V58.9:
-1. [位階過濾殺手鐧] 新增「歷史新高」位階過濾，近期前高必須是近兩年最高點。
-2. [長天期多頭確認] 新增 MA60 > MA120 條件。
-Update V59.0:
-1. [防追高與量縮樞紐] 新增「不可脫離五日線太遠 (乖離<2.5%)」且「今日比昨日量縮」。
-Update V59.1:
-1. [極致量縮與柄部放寬] 將量縮條件加嚴為「今日成交量 <= 昨日的 50%」。
-2. 將逼近前高的條件放寬至「距離前高 -9% ~ +2% 以內」。
-Update V59.3 (回歸純粹型態):
-1. [移除不必要條件] 移除 V59.2 的歷史 5 倍爆量條件，避免過度擬合。
-2. [確立核心過濾] 嚴格執行「前高距離 -9% ~ +2%」搭配「成交量縮減 50% 以上」的純粹窒息量樞紐點。
+Base Version: V59.9
 Update V59.4:
 1. [策略新增] 新增策略 D「DKQS轉多」(富途牛牛 12/50 EXPMA 綠帶翻紅帶起漲第一槍)。
 Update V59.5:
 1. [策略新增] 新增策略 E「底部變色」(JGZB888 藍線低位變色 ＋ 密碼數值勾頭 ＋ 空頭動能縮減)。
-Update V59.6:
-1. [報價同步修正] 新增證交所 (TWSE) 與櫃買中心 (TPEX) 官方當日行情補齊機制。
-Update V59.7:
-1. [TWSE SSL 修正] 針對證交所與櫃買中心 API 加上 verify=False。
-Update V59.8:
-1. [即時分時補齊日K] 改用 yfinance period="5d", interval="60m" 轉台灣時區彙整日 K 棒，徹底繞過 yfinance 1d 與 TWSE OpenAPI 延遲一天的問題。
-2. [即時全市場清單] 直接由 TWSE / TPEX 官方最新清單產生掃描代碼，消除 twstock 過期下市代碼 404 並補齊新掛牌個股。
-
-【新增排除條件 (兩策略皆適用)】
-1. 墓碑線排除：當日K線只有上引線(>0.2%)，沒有下引線(<0.1%)。
-2. 破底排除：當日最低價小於前日最低價 1.5% 以上。
-3. 扣抵值排除：當日收盤價 < 20交易日前收盤價 (確保趨勢向上)。
+Update V59.6 ~ V59.8:
+1. [報價補齊] 整合 TWSE/TPEX 官方行情 ＋ yfinance 60m 即時分時彙整，解決美服 1d 日線延遲。
+2. [全市場清單] 直接由官方最新掛牌清單產生代碼，消除下市代碼 404 並補齊新股。
+Update V59.9:
+1. [策略A升級] 拆分為雙軌：軌道1「拉回佈局」＋ 軌道2「黑龍洗盤」。
+2. [策略E重構] 回歸純粹富途 JGZB888 藍線地板第一槍，以未截斷密碼原值破除 0 值鈍化並加嚴地板防追高。
+3. [績效補齊] 歷史績效追蹤補上 30 日里程碑 (perf_30d)。
+Update V60.0:
+1. [風控鬆綁] 移除策略 A、B 的墓碑線排除與 20 日扣抵值排除，恢復正常出股率。
+2. [策略A軌道1] 多頭排列還原為 V54 的 MA10 > MA20 > MA60 (搭配收盤 > MA300/120/60)。
+3. [策略B量能] 成交量門檻改看「5日均量 >= 1000張」，避開縮量矛盾與 60m 分時漏尾盤量問題。
 
 【保留策略說明】
-1. 策略 A (拉回佈局): 
-  1. 長線保護：收盤 > MA300, MA120, MA60。
-  2. 多頭排列：MA10 > MA60 > MA120 > MA240。
-  3. 位階安全：乖離率 < 25%。
-  4. 均線糾結：差異 < 8%。
-  5. 量縮整理：成交量 < 5日均量。
-  6. 支撐確認：收盤 > MA12。
-  7. K線收斂：當日振幅 < 4.5% 且 實體幅度 < 2.5%。
-  8. 流動性：5日均量 > 1000張。
-  9. 趨勢支撐：當日收盤 > 20日均線扣抵值。
+1. 策略 A (雙軌：拉回佈局 / 黑龍洗盤):
+  - 共用底線：收盤 > MA300, MA120, MA60, MA12；5日均量 >= 1000張；當日量 < 5日均量。
+  - 軌道 1 (拉回佈局)：MA10 > MA20 > MA60；季線乖離 < 25%；均線糾結 < 8%；不破前低 1.5%；振幅 < 4.5% 且 實體 < 2.5%。
+  - 軌道 2 (黑龍洗盤)：MA10 > MA60 且 收盤 > MA240；季線乖離 < 40%；均線糾結 < 5%；開高壓回實體黑K (<=6.5%)、收盤不破前低、站穩短均線且距支撐 <=3.5%、留 >=1% 下影線。
 2. 策略 B (Strict VCP):
-  1. 硬指標過濾：股價 > MA300 & > MA60 & 成交量 > 1000張。
-  2. 多頭排列：MA60 > MA120 > MA240。
-  3. 價格位階：靠近 52 週新高。
-  4. 波動收縮：布林帶寬度 < 15%。
-  5. 量能遞減：5日均量 < 20日均量。
-  6. 回檔收縮：r1(60日) > r2(20日) > r3(10日)。
-  7. 趨勢支撐：當日收盤 > 20日均線扣抵值。
+  - 股價 > MA300 & > MA60；MA60 > MA120 > MA240；不破前低 1.5%。
+  - 5日均量 >= 1000張 且 5日均量 <= 20日均量。
+  - 靠近 52 週新高；布林帶寬度 <= 15%；回檔收縮 r1(60日) > r2(20日) > r3(10日)。
 3. 策略 C (N字形上攻 - 純粹窒息量樞紐版):
-  1. 長線保護：股價必須在年線之上，且 MA60 > MA120。
-  2. 創高位階：尋找近30天前高，且該前高必須是「近兩年來的最高點」。
-  3. 實質回檔：前高之後的低點，跌落超過 8%。
-  4. 柄部起漲：今日收盤價距離前高在 -9% 到 +2% 以內。
-  5. 短線轉強：今日收盤價站穩 5MA 與 10MA 之上。
-  6. 窒息量防追高：今日成交量 <= 昨日成交量的 50%，且距離 5MA 乖離不超過 2.5%。
+  - 收盤 > MA240 且 MA60 > MA120；前高近兩年新高、回檔 > 8%、距前高 -9%~+2%；站穩 5/10MA、距 5MA 乖離 <= 2.5%、量縮 >= 50%、5日均量 >= 800張。
 4. 策略 D (DKQS轉多):
-  1. 基礎防線：5日均量 >= 800張，且收盤價 > 年線 (MA240)。
-  2. 綠帶翻紅帶：昨日 EXPMA(12) <= EXPMA(50)，今日 EXPMA(12) > EXPMA(50)。
-  3. 白線翻揚：今日 EXPMA(12) > 昨日 EXPMA(12)。
-  4. 站穩防追高：今日收盤價 > EXPMA(12)，且距離 EXPMA(12) 乖離率 <= 5%。
-5. 策略 E (底部變色 - JGZB888 藍線勾頭版):
-  1. 基礎防線：5日均量 >= 800張。
-  2. 低位變色藍線：密碼數值 < 10 且 收盤價 > MA(271)。
-  3. 底部動能轉折：密碼數值 > 昨日密碼數值 且 空頭動能 > 昨日空頭動能 (賣壓減弱)。
+  - 5日均量 >= 800張、收盤 > MA240；EXPMA(12) 剛由下往上穿過 EXPMA(50) 且翻揚；收盤站上白線且乖離 <= 5%。
+5. 策略 E (底部變色 - JGZB888 藍線地板第一槍版):
+  - 5日均量 >= 800張；密碼數值 < 10 且 收盤 > MA(271)。
+  - 未截斷密碼原值拐頭向上 ＋ 空頭動能剛縮腳。
+  - 地板防追高：距近 10 日最低收盤 <= 7%、距 5MA 乖離 <= 3.5%、當日漲幅介於 -1.5% ~ +6.0%。
 """
 
 import yfinance as yf
@@ -403,12 +368,14 @@ def get_all_tickers(official_quotes=None):
     return ticker_list
 
 # ==========================================
-# 3. 策略邏輯 (V59.8 - 完整保留 A~E)
+# 3. 策略邏輯 (V60.0)
 # ==========================================
 
 def check_strategy_original(df):
     """
-    策略 A：拉回佈局 (雙軌版：原溫和拉回 ＋ 標準黑龍洗盤)
+    策略 A：拉回佈局 (V60.0 雙軌版：V54多排拉回 ＋ 標準黑龍洗盤)
+    - 已移除墓碑線排除與 20 日扣抵值排除
+    - 軌道 1 多頭排列還原為 MA10 > MA20 > MA60
     """
     if len(df) < 310: return False, None
     
@@ -437,6 +404,7 @@ def check_strategy_original(df):
     
     prev_c = float(close.iloc[-2])
     prev_l = float(low.iloc[-2])
+    if prev_c <= 0 or curr_c <= 0: return False, None
     
     curr_ma5 = float(ma5.iloc[-1])
     curr_ma10 = float(ma10.iloc[-1])
@@ -449,21 +417,13 @@ def check_strategy_original(df):
     
     curr_vol_ma5 = float(vol_ma5.iloc[-1])
 
-    # === 0. 風控排除 (共用：墓碑線、20日扣抵值) ===
-    upper_shadow = curr_h - max(curr_c, curr_o)
-    lower_shadow = min(curr_c, curr_o) - curr_l
-    if (upper_shadow / curr_c > 0.002) and (lower_shadow / curr_c < 0.001): return False, None
-    deduction_20 = float(close.iloc[-20])
-    if curr_c < deduction_20: return False, None
-
-    # === 1. 基本過濾 (完全保留) ===
-    if math.isnan(curr_ma300): return False, None 
+    # === 1. 基本過濾 (長線保護 + 流動性) ===
+    if math.isnan(curr_ma300) or math.isnan(curr_vol_ma5): return False, None 
     if curr_c < curr_ma300: return False, None    
     if curr_vol_ma5 < 1000000: return False, None 
 
     # === 2. 策略核心 (共用底線 + 雙軌判定) ===
     if curr_c <= curr_ma120 or curr_c <= curr_ma60: return False, None
-    if math.isnan(curr_ma240): return False, None
     if curr_v >= curr_vol_ma5: return False, None
     if curr_c <= curr_ma12: return False, None
 
@@ -472,12 +432,13 @@ def check_strategy_original(df):
     ma_divergence = (max(mas) - min(mas)) / min(mas)
     daily_range_pct = (curr_h - curr_l) / prev_c
     entity_pct = abs(curr_c - curr_o) / prev_c
+    lower_shadow = min(curr_c, curr_o) - curr_l
 
-    # 軌道 1：原版溫和拉回佈局 (100% 保留原有嚴格條件)
+    # 軌道 1：原版溫和拉回佈局 (多頭排列還原為 V54 的 MA10 > MA20 > MA60)
     not_break_prev_low = not (prev_l > 0 and (prev_l - curr_l) / prev_l > 0.015)
     cond_pullback = (
         not_break_prev_low
-        and (curr_ma10 > curr_ma60 > curr_ma120 > curr_ma240)
+        and (curr_ma10 > curr_ma20) and (curr_ma20 > curr_ma60)
         and bias_ma60 < 0.25
         and ma_divergence < 0.08
         and daily_range_pct < 0.045
@@ -488,17 +449,18 @@ def check_strategy_original(df):
     support_top = max(mas)
     dist_to_support = (curr_c - support_top) / support_top if support_top > 0 else 1.0
     cond_black_dragon = (
-        (curr_ma10 > curr_ma60) and (curr_c > curr_ma240)  # 多頭結構 (同時容許初升段飆股)
-        and bias_ma60 < 0.40                               # 季線乖離放寬至 40%
-        and ma_divergence < 0.05                           # 5/10/20MA 必須高度收斂 (<5%)
-        and curr_c < curr_o                                # 實體黑K
-        and curr_o >= prev_c * 0.99                        # 開高或平盤開 (排除開低走低接刀)
-        and entity_pct <= 0.065                            # 實體黑K <= 6.5% (排除長黑倒貨)
-        and curr_c >= prev_l                               # 破底禁買令：收盤守住前低之上
-        and curr_c > support_top                           # 收盤站穩 5/10/20MA
-        and dist_to_support <= 0.035                       # 量化距離：緊貼支撐上緣 <= 3.5%
-        and curr_l <= support_top * 1.015                  # 盤中低點確實回測支撐帶
-        and (lower_shadow / curr_c) >= 0.01                # 至少留 1% 下影線防守
+        (not math.isnan(curr_ma240))
+        and (curr_ma10 > curr_ma60) and (curr_c > curr_ma240)  # 多頭結構 (同時容許初升段飆股)
+        and bias_ma60 < 0.40                                   # 季線乖離放寬至 40%
+        and ma_divergence < 0.05                               # 5/10/20MA 必須高度收斂 (<5%)
+        and curr_c < curr_o                                    # 實體黑K
+        and curr_o >= prev_c * 0.99                            # 開高或平盤開 (排除開低走低接刀)
+        and entity_pct <= 0.065                                # 實體黑K <= 6.5% (排除長黑倒貨)
+        and curr_c >= prev_l                                   # 破底禁買令：收盤守住前低之上
+        and curr_c > support_top                               # 收盤站穩 5/10/20MA
+        and dist_to_support <= 0.035                           # 量化距離：緊貼支撐上緣 <= 3.5%
+        and curr_l <= support_top * 1.015                      # 盤中低點確實回測支撐帶
+        and (lower_shadow / curr_c) >= 0.01                    # 至少留 1% 下影線防守
     )
 
     if cond_pullback or cond_black_dragon:
@@ -516,12 +478,12 @@ def check_strategy_original(df):
 
 def check_strategy_vcp_pro(df):
     """
-    策略 B：Strict VCP
+    策略 B：Strict VCP (V60.0)
+    - 已移除墓碑線排除與 20 日扣抵值排除
+    - 成交量門檻改看 5日均量 >= 1000張 (避開縮量矛盾與 60m 漏尾盤量問題)
     """
     try:
         close = df['Close']
-        open_p = df['Open']
-        high = df['High']
         low = df['Low']
         volume = df['Volume']
 
@@ -543,12 +505,11 @@ def check_strategy_vcp_pro(df):
         bb_lower = ma20 - (std20 * 2)
         bb_width = (bb_upper - bb_lower) / ma20
 
-        curr_c = float(close.iloc[-1])
-        curr_o = float(open_p.iloc[-1])
-        curr_h = float(high.iloc[-1])
-        curr_l = float(low.iloc[-1])
-        curr_v = float(volume.iloc[-1])
+        vol_ma5 = volume.rolling(5).mean()
+        vol_ma20 = volume.rolling(20).mean()
 
+        curr_c = float(close.iloc[-1])
+        curr_l = float(low.iloc[-1])
         prev_l = float(low.iloc[-2])
 
         curr_ma20 = float(ma20.iloc[-1])
@@ -557,26 +518,27 @@ def check_strategy_vcp_pro(df):
         curr_ma200 = float(ma200.iloc[-1])
         curr_ma60 = float(ma60.iloc[-1])
         curr_ma300 = float(ma300.iloc[-1])
-        
         curr_ma120 = float(ma120.iloc[-1])
         curr_ma240 = float(ma240.iloc[-1])
-        
         curr_bb_width = float(bb_width.iloc[-1])
+        curr_vol_ma5 = float(vol_ma5.iloc[-1])
+        curr_vol_ma20 = float(vol_ma20.iloc[-1])
 
-        # === 0. 風控排除 ===
-        upper_shadow = curr_h - max(curr_c, curr_o)
-        lower_shadow = min(curr_c, curr_o) - curr_l
-        if (upper_shadow / curr_c > 0.002) and (lower_shadow / curr_c < 0.001): return False, None
+        # === 0. 破底防線 ===
         if prev_l > 0 and (prev_l - curr_l) / prev_l > 0.015: return False, None
-        deduction_20 = float(close.iloc[-20])
-        if curr_c < deduction_20: return False, None
 
+        # === 1. 硬指標與長線多頭排列 ===
         if math.isnan(curr_ma300) or curr_c < curr_ma300: return False, None
         if math.isnan(curr_ma60) or curr_c <= curr_ma60: return False, None
         if math.isnan(curr_ma120) or math.isnan(curr_ma240): return False, None
         if not (curr_ma60 > curr_ma120 > curr_ma240): return False, None
-        if curr_v < 1000000: return False, None
 
+        # === 2. 量能門檻與遞減 (改看 5日均量 >= 1000張 且 5日均量 <= 20日均量) ===
+        if math.isnan(curr_vol_ma5) or math.isnan(curr_vol_ma20): return False, None
+        if curr_vol_ma5 < 1000000: return False, None
+        if curr_vol_ma5 > curr_vol_ma20: return False, None
+
+        # === 3. 趨勢與 52 週位階 ===
         if curr_c < curr_ma200: return False, None
         if curr_ma200 <= float(ma200.iloc[-20]): return False, None
         if curr_c < curr_ma150: return False, None
@@ -586,13 +548,9 @@ def check_strategy_vcp_pro(df):
         if curr_c < low_52w * 1.3: return False, None
         if curr_c < high_52w * 0.75: return False, None
 
+        # === 4. 波動收縮 ===
         if curr_bb_width > 0.15: return False, None
         if curr_c < curr_ma20 * 0.98: return False, None
-
-        vol_ma5 = volume.rolling(5).mean()
-        vol_ma20 = volume.rolling(20).mean()
-        if float(vol_ma5.iloc[-1]) > float(vol_ma20.iloc[-1]): return False, None
-        if float(vol_ma5.iloc[-1]) < 300000: return False, None
 
         def calc_retrace(series):
             peak = series.max()
@@ -688,7 +646,6 @@ def check_strategy_n_shape(df):
         # ==========================================
         # 🎯 條件四：柄部起漲 (放寬距離至 9%)
         # ==========================================
-        # 今天的收盤價，必須距離前高在 -9% 到 +2% 以內，涵蓋了洗盤剛站上均線的甜蜜點
         near_peak = (curr_c >= peak_high * 0.91) and (curr_c <= peak_high * 1.02)
 
         # ==========================================
@@ -699,11 +656,8 @@ def check_strategy_n_shape(df):
         # ==========================================
         # ⭐ 條件六：極致窒息量與防追高樞紐
         # ==========================================
-        # 1. 乖離率 <= 2.5% (緊貼五日線)
         ma5_bias = (curr_c - curr_ma5) / curr_ma5 if curr_ma5 > 0 else 1.0
         not_overextended = ma5_bias <= 0.025
-        
-        # 2. 今日成交量必須 <= 昨日成交量的一半 (縮量 50% 以上)
         volume_contraction = curr_v <= (prev_v * 0.5)
 
         # ==========================================
@@ -712,7 +666,6 @@ def check_strategy_n_shape(df):
         vol_ma5 = float(volume.rolling(5).mean().iloc[-1])
         if vol_ma5 < 800000: return False, None
 
-        # 綜合判定
         if near_peak and short_trend_up and not_overextended and volume_contraction:
             return True, {
                 "tag": "N字形",
@@ -737,7 +690,6 @@ def check_strategy_dkqs(df):
         close = df['Close']
         volume = df['Volume']
 
-        # 精準還原富途 EXPMA(CLOSE, 12) 與 EXPMA(CLOSE, 50)
         exp1 = close.ewm(span=12, adjust=False).mean()
         exp2 = close.ewm(span=50, adjust=False).mean()
 
@@ -887,7 +839,6 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
     print("正在更新歷史名單績效 (K-Bar ROI Tracking)...")
     tickers_to_check = set()
     
-    # 這裡只需要下載資料，不需要算今天日期 (因為是看 K 棒相對位置)
     for date_str, stocks in history_db.items():
         for stock in stocks:
             symbol = stock['id'] + ('.TW' if stock['type'] == '上市' else '.TWO')
@@ -915,7 +866,7 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
                 else:
                     close_df = data['Close']
             else:
-                 close_df = data
+                close_df = data
         
         if close_df is not None:
             close_df.index = _to_tw_naive_index(close_df.index).normalize()
@@ -948,7 +899,6 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
         print("⚠️ 無法取得歷史股價資料，跳過 ROI 更新。")
         return history_db
 
-    # Helper: 取得該股票的 Series
     def get_stock_series(ticker_symbol, dataframe):
         try:
             target_col = None
@@ -967,7 +917,6 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
             return dataframe[target_col].dropna()
         except: return None
 
-    # Helper: 解析日期
     def parse_record_date(date_str):
         formats = ["%Y/%m/%d", "%Y-%m-%d", "%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M:%S"]
         for fmt in formats:
@@ -975,12 +924,10 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
             except ValueError: continue
         return None
 
-    # 開始遍歷歷史紀錄
     for date_str, stocks in history_db.items():
         record_date_obj = parse_record_date(date_str)
         if not record_date_obj: continue
         
-        # 將 datetime.date 轉為 pd.Timestamp 以便比對 Index
         record_ts = pd.Timestamp(record_date_obj)
 
         for stock in stocks:
@@ -1016,25 +963,15 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
                 elif q_date == last_date:
                     series.iloc[-1] = q["Close"]
 
-            # 1. 找到進場日在 series 中的位置 (Index Location)
             try:
                 start_idx = series.index.searchsorted(record_ts)
-                
                 if start_idx >= len(series): continue
-                
-                found_date = series.index[start_idx]
-                if (found_date - record_ts).days > 7: pass
-
             except Exception: continue
 
-            # 2. 計算目前持有幾根 K 棒
             current_idx = len(series) - 1
             bars_held = current_idx - start_idx
-            
-            # 存回 stock 物件，方便前端參考
             stock['days_held'] = int(bars_held) 
 
-            # 3. 更新最新報價與 ROI
             latest_price = float(series.iloc[-1])
             roi = round(((latest_price - buy_price) / buy_price) * 100, 2)
             
@@ -1045,7 +982,6 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
                 prev_price = float(series.iloc[-2])
                 stock['daily_change'] = round(((latest_price - prev_price) / prev_price) * 100, 2)
 
-            # 4. 里程碑鎖定 (基於 K 棒數)
             targets = [
                 (1, 'perf_1d'),
                 (5, 'perf_5d'),
@@ -1059,7 +995,6 @@ def update_history_roi(history_db, official_quotes=None, start_str=None, end_str
             for bar_threshold, field_name in targets:
                 if bars_held >= bar_threshold:
                     target_idx = start_idx + bar_threshold
-                    
                     if target_idx < len(series):
                         lock_price = float(series.iloc[target_idx])
                         lock_roi = round(((lock_price - buy_price) / buy_price) * 100, 2)
