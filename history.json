@@ -21,7 +21,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     },
     {
       "id": "6902",
@@ -44,7 +45,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     },
     {
       "id": "3685",
@@ -67,7 +69,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     }
   ],
   "2026/12/23": [
@@ -1645,9 +1648,9 @@
       "isValid": true,
       "note": "底部變色 / MA300 24.09",
       "buy_price": 35.3,
-      "latest_price": 31.1,
-      "roi": -11.9,
-      "daily_change": 0.48,
+      "latest_price": 31.2,
+      "roi": -11.61,
+      "daily_change": 0.81,
       "perf_1d": -3.68,
       "perf_5d": -11.47,
       "perf_10d": -17.85,
