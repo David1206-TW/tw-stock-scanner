@@ -21,7 +21,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     },
     {
       "id": "9921",
@@ -44,7 +45,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     }
   ],
   "2026/12/25": [
@@ -2908,7 +2910,7 @@
       "buy_price": 58.75,
       "latest_price": 45.61,
       "roi": -22.37,
-      "daily_change": 2.36,
+      "daily_change": 2.13,
       "perf_1d": -4.17,
       "perf_5d": -3.15,
       "perf_10d": -12.26,
@@ -3272,7 +3274,7 @@
       "buy_price": 51.4,
       "latest_price": 38.0,
       "roi": -26.07,
-      "daily_change": 0.11,
+      "daily_change": 1.39,
       "perf_1d": -7.76,
       "perf_5d": -4.28,
       "perf_10d": -7.12,
@@ -3280,7 +3282,7 @@
       "perf_30d": -16.93,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 48
+      "days_held": 49
     },
     {
       "id": "6609",
