@@ -13,7 +13,7 @@
       "note": "DKQS轉多 / MA300 42.76",
       "buy_price": 46.55,
       "latest_price": 46.55,
-      "roi": 0.0,
+      "roi": -0.0,
       "daily_change": 1.75,
       "perf_1d": null,
       "perf_5d": null,
@@ -21,7 +21,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     },
     {
       "id": "6271",
@@ -44,7 +45,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     },
     {
       "id": "6672",
@@ -67,7 +69,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     },
     {
       "id": "6146",
@@ -90,7 +93,8 @@
       "perf_20d": null,
       "perf_30d": null,
       "perf_60d": null,
-      "perf_120d": null
+      "perf_120d": null,
+      "days_held": 0
     }
   ],
   "2026/12/30": [
@@ -2446,7 +2450,7 @@
       "buy_price": 108.65,
       "latest_price": 90.95,
       "roi": -16.29,
-      "daily_change": 0.17,
+      "daily_change": -0.6,
       "perf_1d": -1.29,
       "perf_5d": -8.1,
       "perf_10d": -5.02,
@@ -2454,7 +2458,7 @@
       "perf_30d": -16.75,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 44
+      "days_held": 45
     }
   ],
   "2026/10/27": [
@@ -3078,7 +3082,7 @@
       "buy_price": 58.75,
       "latest_price": 45.42,
       "roi": -22.69,
-      "daily_change": -0.44,
+      "daily_change": -0.74,
       "perf_1d": -4.17,
       "perf_5d": -3.15,
       "perf_10d": -12.26,
@@ -3086,7 +3090,7 @@
       "perf_30d": -16.61,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 48
+      "days_held": 49
     },
     {
       "id": "6179",
@@ -3442,7 +3446,7 @@
       "buy_price": 51.4,
       "latest_price": 37.86,
       "roi": -26.34,
-      "daily_change": -0.42,
+      "daily_change": -1.28,
       "perf_1d": -7.76,
       "perf_5d": -4.28,
       "perf_10d": -7.12,
@@ -3450,7 +3454,7 @@
       "perf_30d": -16.93,
       "perf_60d": null,
       "perf_120d": null,
-      "days_held": 50
+      "days_held": 51
     },
     {
       "id": "6609",
