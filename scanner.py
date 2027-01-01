@@ -357,12 +357,12 @@ def get_all_tickers(official_quotes=None):
 
 def check_strategy_original(df):
     """
-    策略 A：拉回佈局 (V60.4 四軌獨立版：溫和拉回 ＋ 黑龍洗盤 ＋ 月線/布林反包 ＋ 多排破線站回/紅劍)
+    策略 A：拉回佈局 (V60.5 四軌獨立版：溫和拉回 ＋ 黑龍洗盤 ＋ 月線/布林反包 ＋ 低檔糾結紅劍站回)
     - 軌道 1 (拉回佈局)：MA10 > MA20 > MA60；低波動量縮整理。
     - 軌道 2 (黑龍洗盤)：量能 0.5~2.5 倍 5 日均量；開高壓回黑 K、收盤容許 -3%~+5%、收盤守前低。
     - 軌道 3 (反包洗盤)：昨日洗盤黑 K ＋ 今日實質紅 K (>=2%) 吞噬昨日實體、低點踩月線或布林下通道。
-    - 軌道 4 (紅劍站回)：MA5>MA10>MA20>MA60 多排且低位階糾結；昨日跌破 5MA、今日不爆天量收紅站回短均線，
-                        放寬振幅至 10% 專抓低檔仙人指路紅劍與假跌破站回。
+    - 軌道 4 (紅劍站回)：多排或極致糾結 (<5%) 剛翻揚；前日壓在短均線下或盤中回測均線，今日紅劍站穩三線，
+                        具預熱量能 (MV5 >= 0.9*MV20) 且當日不爆量 (0.35~1.4倍)，專抓 2471 11/09 與 6690 11/30 型態。
     """
     if len(df) < 310: return False, None
 
@@ -383,6 +383,7 @@ def check_strategy_original(df):
     std20 = close.rolling(20).std()
 
     vol_ma5 = volume.rolling(5).mean()
+    vol_ma20 = volume.rolling(20).mean()
 
     curr_c = float(close.iloc[-1])
     curr_o = float(open_p.iloc[-1])
@@ -400,6 +401,7 @@ def check_strategy_original(df):
     curr_ma5 = float(ma5.iloc[-1])
     prev_ma5 = float(ma5.iloc[-2])
     curr_ma10 = float(ma10.iloc[-1])
+    prev_ma10 = float(ma10.iloc[-2])
     curr_ma12 = float(ma12.iloc[-1])
     curr_ma20 = float(ma20.iloc[-1])
     prev_ma20 = float(ma20.iloc[-2])
@@ -410,11 +412,12 @@ def check_strategy_original(df):
     curr_std20 = float(std20.iloc[-1])
 
     curr_vol_ma5 = float(vol_ma5.iloc[-1])
+    curr_vol_ma20 = float(vol_ma20.iloc[-1])
 
     # === 1. 基本過濾 (長線保護 + 流動性) ===
     check_vals = [
-        curr_ma5, prev_ma5, curr_ma10, curr_ma12, curr_ma20, prev_ma20,
-        curr_ma60, curr_ma120, curr_ma240, curr_ma300, curr_std20, curr_vol_ma5
+        curr_ma5, prev_ma5, curr_ma10, prev_ma10, curr_ma12, curr_ma20, prev_ma20,
+        curr_ma60, curr_ma120, curr_ma240, curr_ma300, curr_std20, curr_vol_ma5, curr_vol_ma20
     ]
     if any(math.isnan(v) or v <= 0 for v in check_vals): return False, None
     if curr_vol_ma5 < 1000000: return False, None
@@ -427,6 +430,7 @@ def check_strategy_original(df):
     ma_divergence = (max(mas) - min(mas)) / min(mas)
     daily_range_pct = (curr_h - curr_l) / prev_c
     entity_pct = abs(curr_c - curr_o) / prev_c
+    upper_shadow_pct = (curr_h - max(curr_c, curr_o)) / prev_c
     daily_chg = (curr_c - prev_c) / prev_c
     vol_ratio = curr_v / curr_vol_ma5
 
@@ -511,24 +515,40 @@ def check_strategy_original(df):
     )
 
     # ==========================================
-    # 軌道 4：多排破線站回 / 低位階紅劍試盤 (如 2471 11/09)
+    # 軌道 4：低位階糾結 / 多排紅劍試盤站回 (2471 11/09 ＋ 6690 11/30)
     # ==========================================
-    bullish_ma_order = (curr_ma5 > curr_ma10 > curr_ma20 > curr_ma60) and (curr_ma20 >= prev_ma20)
-    broke_then_reclaimed = (prev_c < prev_ma5) and (curr_c > curr_ma5) and (curr_c > curr_ma10) and (curr_c > curr_ma20)
-    vol_ok_sword = (0.35 <= vol_ratio <= 1.50) and ((vol_ratio <= 1.20) or (prev_v > 0 and curr_v < prev_v))
+    strict_bull_ma = (curr_ma5 > curr_ma10 > curr_ma20 > curr_ma60) and (curr_ma20 >= prev_ma20)
+    coiled_ready_ma = (
+        (ma_divergence < 0.05)
+        and (curr_ma5 >= prev_ma5)
+        and (curr_ma20 >= prev_ma20 * 0.995)
+    )
+    ma_ready_sword = strict_bull_ma or coiled_ready_ma
+
+    # 昨日仍壓在任一短均線下方，或今日盤中低點回測均線帶，且今日收盤一舉站上 5/10/20MA
+    prev_under_short_ma = prev_c <= max(prev_ma5, prev_ma10, prev_ma20)
+    low_touched_ma_band = curr_l <= max(mas) * 1.015
+    reclaimed_all_short_ma = (curr_c > curr_ma5) and (curr_c > curr_ma10) and (curr_c > curr_ma20)
+
+    # 籌碼預熱 (MV5 接近或大於 MV20) ＋ 試盤當天不爆天量
+    vol_warmup_sword = curr_vol_ma5 >= curr_vol_ma20 * 0.90
+    vol_ok_sword = vol_warmup_sword and (0.35 <= vol_ratio <= 1.40)
 
     cond_red_sword = (
-        (curr_c > curr_ma240)                  # 站上年線保護 (不受慢速 MA300 卡死起漲點)
-        and bullish_ma_order                   # MA5 > MA10 > MA20 > MA60 且月線上彎
-        and (ma_divergence < 0.08)             # 短均線糾結起漲位階
-        and (bias_ma60 < 0.20)                 # 季線乖離 < 20% (嚴防高檔避雷針出貨)
-        and (bias_ma20 < 0.08)                 # 緊貼月線 8% 內
-        and broke_then_reclaimed               # 前一日跌破 5MA、今日重新站回所有短均線
-        and (curr_c >= curr_o)                 # 紅 K 或紅十字
-        and (0.005 <= daily_chg <= 0.06)       # 實質收紅 (+0.5% ~ +6%)
-        and (daily_range_pct <= 0.10)          # 容許上影線試盤振幅達 10%
-        and (curr_l >= curr_ma20 * 0.97)       # 盤中回測沒有效跌破月線
-        and vol_ok_sword                       # 量縮或溫和量，排除爆天量出貨
+        (curr_c > curr_ma240)                     # 站上年線保護
+        and ma_ready_sword                        # 多頭排列 或 極致糾結剛翻揚
+        and (ma_divergence < 0.08)                # 短均線維持起漲位階不發散
+        and (bias_ma60 < 0.20)                    # 季線乖離 < 20% (防高檔出貨)
+        and (bias_ma20 < 0.08)                    # 緊貼月線 8% 內
+        and (prev_under_short_ma or low_touched_ma_band)
+        and reclaimed_all_short_ma                # 今日收盤站上 5/10/20MA
+        and (curr_c >= curr_o)                    # 實體紅 K 或紅十字
+        and (0.005 <= daily_chg <= 0.065)         # 實質收紅 (+0.5% ~ +6.5%)
+        and (entity_pct <= 0.05)                  # 實體緊湊 (防追大長紅)
+        and (upper_shadow_pct >= 0.015)           # 至少 1.5% 上影線 (明確紅劍試盤特徵)
+        and (daily_range_pct <= 0.12)             # 容許紅劍上影線振幅至 12%
+        and (curr_l >= curr_ma20 * 0.97)          # 盤中回測守住月線支撐帶
+        and vol_ok_sword
     )
 
     if cond_pullback or cond_black_dragon or cond_rebound_engulf or cond_red_sword:
@@ -539,7 +559,7 @@ def check_strategy_original(df):
         elif cond_rebound_engulf:
             tag_name = "反包洗盤"
         else:
-            tag_name = "反包洗盤"  # 若想在前端獨立顯示「紅劍」，改成 "紅劍站回" 並同步改 index.html
+            tag_name = "紅劍站回"
         return True, {
             "tag": tag_name,
             "price": round(curr_c, 2),
