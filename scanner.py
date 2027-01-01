@@ -757,16 +757,18 @@ def check_strategy_dkqs(df):
 
 def check_strategy_jgzb_bottom(df):
     """
-    策略 E：底部變色 (純粹富途 JGZB888 藍線地板第一槍版)
-    1. 基礎防線：5日均量 >= 800 張。
-    2. 嚴守原公式低位變色藍線：密碼數值 < 10 且 收盤價 > MA(271)。
-    3. 破除 0 值鈍化：以未截斷之「密碼原值」拐頭向上 ＋ 空頭動能剛縮腳 (昨日 < 0 且 今日 > 昨日)，提早抓出止跌點。
-    4. 地板位階防追高：距近 10 日最低收盤 <= 7%、距 5MA 乖離 <= 3.5%、當日漲幅介於 -1.5% ~ +6.0%。
+    策略 E：底部變色 (JGZB888 藍線止跌＋站回5MA第一根帶量紅K版)
+    1. 基礎防線：5日均量 >= 800 張，收盤價 > MA(271)。
+    2. 超賣背景：近 5 個交易日內曾亮藍線 (密碼數值 < 10 且 收盤 > MA271)，且今日密碼數值 < 25。
+    3. 動能轉折：近 2 日處於空頭動能區，今日動能柱縮腳翻揚 (X_4 > 昨日) 且密碼原值勾頭向上。
+    4. 止跌表態防接刀：收實體紅K (+1.5% ~ +6.5%)、站上 5MA (乖離 0% ~ +4%)、
+                       收盤突破近 3 日最高收盤、今日量 > 昨日量、距 10 日最低收盤 <= 8%。
     """
     try:
         if len(df) < 280: return False, None
 
         close = df['Close']
+        open_p = df['Open']
         high = df['High']
         low = df['Low']
         volume = df['Volume']
@@ -776,16 +778,20 @@ def check_strategy_jgzb_bottom(df):
 
         xma271 = close.rolling(271).mean()
         curr_c = float(close.iloc[-1])
+        curr_o = float(open_p.iloc[-1])
         prev_c = float(close.iloc[-2])
+        curr_v = float(volume.iloc[-1])
+        prev_v = float(volume.iloc[-2])
         curr_xma271 = float(xma271.iloc[-1])
-        if prev_c <= 0 or math.isnan(curr_xma271): return False, None
+        if prev_c <= 0 or curr_c <= 0 or math.isnan(curr_xma271): return False, None
 
+        # 原公式動能：X_4 與空頭動能
         x_1 = (close * 2 + high + low) / 4 * 10
         x_2 = x_1.ewm(span=13, adjust=False).mean() - x_1.ewm(span=34, adjust=False).mean()
         x_3 = x_2.ewm(span=5, adjust=False).mean()
         x_4 = 2 * (x_2 - x_3) * 5.5
-        bear_mom = x_4.clip(upper=0)
 
+        # 原公式密碼數值
         llv55 = low.rolling(55).min()
         hhv55 = high.rolling(55).max()
         denom = (hhv55 - llv55).replace(0, np.nan)
@@ -798,7 +804,7 @@ def check_strategy_jgzb_bottom(df):
 
         curr_pw = float(pw.iloc[-1])
         curr_pw_raw, prev_pw_raw = float(pw_raw.iloc[-1]), float(pw_raw.iloc[-2])
-        curr_bear, prev_bear = float(bear_mom.iloc[-1]), float(bear_mom.iloc[-2])
+        curr_x4, prev_x4 = float(x_4.iloc[-1]), float(x_4.iloc[-2])
 
         ma5 = close.rolling(5).mean()
         ma10 = close.rolling(10).mean()
@@ -807,25 +813,38 @@ def check_strategy_jgzb_bottom(df):
         curr_ma10 = float(ma10.iloc[-1])
         curr_ma20 = float(ma20.iloc[-1])
 
-        if any(math.isnan(v) for v in [curr_pw, curr_pw_raw, prev_pw_raw, curr_bear, prev_bear, curr_ma5, curr_ma10, curr_ma20]):
+        check_vals = [curr_pw, curr_pw_raw, prev_pw_raw, curr_x4, prev_x4, curr_ma5, curr_ma10, curr_ma20]
+        if any(math.isnan(v) for v in check_vals) or curr_ma5 <= 0:
             return False, None
 
-        is_blue_line = (curr_pw < 10) and (curr_c > curr_xma271)
-        is_bottom_turn = (prev_bear < 0) and (curr_bear > prev_bear) and (curr_pw_raw > prev_pw_raw)
+        # === 1. 超賣藍線背景：近 5 日內曾亮藍線，今日仍在低檔且守年線 MA271 ===
+        recent_blue_line = bool(((pw.iloc[-5:] < 10) & (close.iloc[-5:] > xma271.iloc[-5:])).any())
+        in_low_zone = recent_blue_line and (curr_pw < 25) and (curr_c > curr_xma271)
 
+        # === 2. 動能止跌翻揚 ===
+        had_bear_mom = bool((x_4.iloc[-3:-1] < 0).any())
+        is_mom_turn = had_bear_mom and (curr_x4 > prev_x4) and (curr_pw_raw > prev_pw_raw)
+
+        # === 3. 右側表態防接刀：站上 5MA ＋ 實體紅K ＋ 突破近 3 日收盤 ＋ 出量 ===
         min_close_10d = float(close.iloc[-10:].min())
+        prev_3d_max_close = float(close.iloc[-4:-1].max())
         if min_close_10d <= 0: return False, None
+
         rebound_from_low = (curr_c - min_close_10d) / min_close_10d
-        bias_ma5 = (curr_c - curr_ma5) / curr_ma5 if curr_ma5 > 0 else 1.0
+        bias_ma5 = (curr_c - curr_ma5) / curr_ma5
         daily_chg = (curr_c - prev_c) / prev_c
 
-        is_at_floor = (
-            (rebound_from_low <= 0.07)
-            and (bias_ma5 <= 0.035)
-            and (-0.015 <= daily_chg <= 0.06)
+        is_reversing_up = (
+            (curr_c > curr_o)                      # 必須收實體紅K
+            and (0.015 <= daily_chg <= 0.065)      # 實質反攻 (+1.5% ~ +6.5%)，擋陰跌也不追漲停
+            and (curr_c > curr_ma5)                # 必須站回 5 日線之上，徹底斬斷下跌接刀
+            and (bias_ma5 <= 0.04)                 # 剛站上 5MA 4% 內，不追已噴出標的
+            and (curr_c > prev_3d_max_close)       # 收盤突破前 3 日最高收盤價
+            and (prev_v > 0 and curr_v > prev_v)   # 量能比昨日放大，確認有買盤承接
+            and (rebound_from_low <= 0.08)         # 距近 10 日最低收盤 <= 8%
         )
 
-        if is_blue_line and is_bottom_turn and is_at_floor:
+        if in_low_zone and is_mom_turn and is_reversing_up:
             curr_ma300 = float(close.rolling(300).mean().iloc[-1]) if len(df) >= 300 else float('nan')
 
             return True, {
