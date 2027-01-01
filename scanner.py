@@ -357,10 +357,11 @@ def get_all_tickers(official_quotes=None):
 
 def check_strategy_original(df):
     """
-    策略 A：拉回佈局 (V60.1 雙軌獨立版：溫和拉回 ＋ 放寬量能黑龍洗盤)
-    - 軌道 1 (拉回佈局)：MA10 > MA20 > MA60；量能微放寬 (<= 1.15倍5日均量 或 < 昨日量)。
-    - 軌道 2 (黑龍洗盤)：量能放寬至 0.5~2.5倍5日均量；開高壓回黑K、收盤容許 -3%~+5% (不強制收紅)、
-                        收盤守前低、拿掉下影線與均線糾結門檻，涵蓋強勢飆股與區間反彈黑龍。
+    策略 A：拉回佈局 (V60.2 三軌獨立版：溫和拉回 ＋ 黑龍洗盤 ＋ 兩日布林反包起漲)
+    - 軌道 1 (拉回佈局)：MA10 > MA20 > MA60；低波動量縮整理。
+    - 軌道 2 (黑龍洗盤)：量能 0.5~2.5 倍 5 日均量；開高壓回黑 K、收盤容許 -3%~+5%、收盤守前低。
+    - 軌道 3 (反包洗盤)：昨日洗盤黑 K ＋ 今日測低強勢紅 K 反包實體；
+                        兩日低點踩進布林下半通道 / 下軌附近 (low_bb_pct <= 0.55)，今日收盤站穩月線與 5MA。
     """
     if len(df) < 310: return False, None
     
@@ -378,6 +379,7 @@ def check_strategy_original(df):
     ma120 = close.rolling(120).mean()
     ma240 = close.rolling(240).mean()
     ma300 = close.rolling(300).mean()
+    std20 = close.rolling(20).std()
     
     vol_ma5 = volume.rolling(5).mean()
     
@@ -388,8 +390,11 @@ def check_strategy_original(df):
     curr_l = float(low.iloc[-1])
     
     prev_c = float(close.iloc[-2])
+    prev_o = float(open_p.iloc[-2])
+    prev_h = float(high.iloc[-2])
     prev_l = float(low.iloc[-2])
     prev_v = float(volume.iloc[-2])
+    prev2_c = float(close.iloc[-3])
     if prev_c <= 0 or curr_c <= 0: return False, None
     
     curr_ma5 = float(ma5.iloc[-1])
@@ -400,17 +405,21 @@ def check_strategy_original(df):
     curr_ma120 = float(ma120.iloc[-1]) 
     curr_ma240 = float(ma240.iloc[-1])
     curr_ma300 = float(ma300.iloc[-1])
+    curr_std20 = float(std20.iloc[-1])
     
     curr_vol_ma5 = float(vol_ma5.iloc[-1])
 
     # === 1. 基本過濾 (長線保護 + 流動性) ===
-    check_vals = [curr_ma5, curr_ma10, curr_ma12, curr_ma20, curr_ma60, curr_ma120, curr_ma240, curr_ma300, curr_vol_ma5]
+    check_vals = [
+        curr_ma5, curr_ma10, curr_ma12, curr_ma20, curr_ma60,
+        curr_ma120, curr_ma240, curr_ma300, curr_std20, curr_vol_ma5
+    ]
     if any(math.isnan(v) or v <= 0 for v in check_vals): return False, None
     if curr_c < curr_ma300: return False, None    
     if curr_vol_ma5 < 1000000: return False, None 
     if curr_c <= curr_ma120 or curr_c <= curr_ma60: return False, None
 
-    # === 2. 指標計算 ===
+    # === 2. 指標與布林通道計算 ===
     bias_ma60 = (curr_c - curr_ma60) / curr_ma60
     bias_ma20 = (curr_c - curr_ma20) / curr_ma20
     mas = [curr_ma5, curr_ma10, curr_ma20]
@@ -420,8 +429,12 @@ def check_strategy_original(df):
     daily_chg = (curr_c - prev_c) / prev_c
     vol_ratio = curr_v / curr_vol_ma5
 
+    curr_bb_upper = curr_ma20 + (curr_std20 * 2)
+    curr_bb_lower = curr_ma20 - (curr_std20 * 2)
+    bb_range = curr_bb_upper - curr_bb_lower
+
     # ==========================================
-    # 軌道 1：原版溫和拉回佈局 (微放寬量能至 <= 1.15倍5日均量 或 較昨日量縮)
+    # 軌道 1：原版溫和拉回佈局
     # ==========================================
     not_break_prev_low = not (prev_l > 0 and (prev_l - curr_l) / prev_l > 0.015)
     vol_ok_pullback = (vol_ratio <= 1.15) or (prev_v > 0 and curr_v < prev_v)
@@ -437,7 +450,7 @@ def check_strategy_original(df):
     )
 
     # ==========================================
-    # 軌道 2：標準黑龍洗盤 (放寬量能、開高壓回黑K、容許小跌 -3%~+5%)
+    # 軌道 2：標準黑龍洗盤
     # ==========================================
     vol_ok_dragon = (0.50 <= vol_ratio <= 2.50)
     support_ok_dragon = (
@@ -461,8 +474,41 @@ def check_strategy_original(df):
         and near_ma5_dragon
     )
 
-    if cond_pullback or cond_black_dragon:
-        tag_name = "拉回佈局" if cond_pullback else "黑龍洗盤"
+    # ==========================================
+    # 軌道 3：兩日布林反包起漲 (昨日洗盤黑K ＋ 今日測低踩月線/下通道反包站回)
+    # ==========================================
+    prev_is_washout = (prev_c < prev_o) or (prev_c < prev2_c)
+    curr_is_strong_red = (curr_c > curr_o) and (curr_c > prev_c)
+    engulf_body = (curr_c >= max(prev_o, prev_c)) and (prev_l > 0 and curr_l <= prev_l * 1.01)
+
+    bar_range = curr_h - curr_l
+    close_near_high = (bar_range > 0) and (((curr_h - curr_c) / bar_range) <= 0.30)
+
+    two_day_low = min(curr_l, prev_l)
+    low_bb_pct = (two_day_low - curr_bb_lower) / bb_range if bb_range > 0 else 1.0
+    # 兩日內低點踩到月線附近或進布林下半通道 (想嚴格鎖定「貼近布林下軌」可把 0.55 改小成 0.25)
+    in_lower_bb_zone = (two_day_low <= curr_ma20 * 1.02) and (low_bb_pct <= 0.55)
+    reclaimed_ma20 = (curr_c > curr_ma20) and (curr_c > curr_ma5) and (bias_ma20 <= 0.18)
+
+    cond_rebound_engulf = (
+        (curr_c > curr_ma240)
+        and (bias_ma60 < 0.45)
+        and (0.60 <= vol_ratio <= 2.50)
+        and prev_is_washout
+        and curr_is_strong_red
+        and engulf_body
+        and close_near_high
+        and in_lower_bb_zone
+        and reclaimed_ma20
+    )
+
+    if cond_pullback or cond_black_dragon or cond_rebound_engulf:
+        if cond_pullback:
+            tag_name = "拉回佈局"
+        elif cond_black_dragon:
+            tag_name = "黑龍洗盤"
+        else:
+            tag_name = "反包洗盤"
         return True, {
             "tag": tag_name,
             "price": round(curr_c, 2),
