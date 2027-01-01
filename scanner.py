@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-台股自動掃描策略機器人 (Scanner Bot) - V60.1 黑龍放寬量能與雙軌獨立版
+台股自動掃描策略機器人 (Scanner Bot) - V60.5 黑龍放寬量能與雙軌獨立版
 
 【版本資訊】
 Base Version: V60.0
@@ -534,23 +534,22 @@ def check_strategy_original(df):
     vol_warmup_sword = curr_vol_ma5 >= curr_vol_ma20 * 0.90
     vol_ok_sword = vol_warmup_sword and (0.35 <= vol_ratio <= 1.40)
 
-    cond_red_sword = (
+cond_red_sword = (
         (curr_c > curr_ma240)                     # 站上年線保護
         and ma_ready_sword                        # 多頭排列 或 極致糾結剛翻揚
         and (ma_divergence < 0.08)                # 短均線維持起漲位階不發散
         and (bias_ma60 < 0.20)                    # 季線乖離 < 20% (防高檔出貨)
-        and (bias_ma20 < 0.08)                    # 緊貼月線 8% 內
+        and (bias_ma20 < 0.09)                    # 緊貼月線 9% 內 (留給起漲長紅緩衝)
         and (prev_under_short_ma or low_touched_ma_band)
         and reclaimed_all_short_ma                # 今日收盤站上 5/10/20MA
         and (curr_c >= curr_o)                    # 實體紅 K 或紅十字
-        and (0.005 <= daily_chg <= 0.065)         # 實質收紅 (+0.5% ~ +6.5%)
-        and (entity_pct <= 0.05)                  # 實體緊湊 (防追大長紅)
-        and (upper_shadow_pct >= 0.015)           # 至少 1.5% 上影線 (明確紅劍試盤特徵)
+        and (0.005 <= daily_chg <= 0.085)         # 實質收紅 (+0.5% ~ +8.5%，擋漲停)
+        and (entity_pct <= 0.075)                 # 紅 K 實體 <= 7.5%
+        and (upper_shadow_pct >= 0.010)           # 至少 1.0% 上影線 (防 1.5% 邊緣漏抓)
         and (daily_range_pct <= 0.12)             # 容許紅劍上影線振幅至 12%
         and (curr_l >= curr_ma20 * 0.97)          # 盤中回測守住月線支撐帶
         and vol_ok_sword
     )
-
     if cond_pullback or cond_black_dragon or cond_rebound_engulf or cond_red_sword:
         if cond_pullback:
             tag_name = "拉回佈局"
