@@ -534,7 +534,7 @@ def check_strategy_original(df):
     vol_warmup_sword = curr_vol_ma5 >= curr_vol_ma20 * 0.90
     vol_ok_sword = vol_warmup_sword and (0.35 <= vol_ratio <= 1.40)
 
-cond_red_sword = (
+    cond_red_sword = (
         (curr_c > curr_ma240)                     # 站上年線保護
         and ma_ready_sword                        # 多頭排列 或 極致糾結剛翻揚
         and (ma_divergence < 0.08)                # 短均線維持起漲位階不發散
