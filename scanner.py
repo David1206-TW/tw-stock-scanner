@@ -357,11 +357,12 @@ def get_all_tickers(official_quotes=None):
 
 def check_strategy_original(df):
     """
-    策略 A：拉回佈局 (V60.3 三軌獨立版：溫和拉回 ＋ 黑龍洗盤 ＋ 月線/布林反包起漲)
+    策略 A：拉回佈局 (V60.4 四軌獨立版：溫和拉回 ＋ 黑龍洗盤 ＋ 月線/布林反包 ＋ 多排破線站回/紅劍)
     - 軌道 1 (拉回佈局)：MA10 > MA20 > MA60；低波動量縮整理。
     - 軌道 2 (黑龍洗盤)：量能 0.5~2.5 倍 5 日均量；開高壓回黑 K、收盤容許 -3%~+5%、收盤守前低。
-    - 軌道 3 (反包洗盤)：昨日洗盤黑 K (或收跌) ＋ 今日實質紅 K (>=2%) 吞噬昨日實體且收盤靠高點；
-                        兩日低點涵蓋「布林下軌附近」到「月線上緣 +3%」，今日收盤穩站月線之上。
+    - 軌道 3 (反包洗盤)：昨日洗盤黑 K ＋ 今日實質紅 K (>=2%) 吞噬昨日實體、低點踩月線或布林下通道。
+    - 軌道 4 (紅劍站回)：MA5>MA10>MA20>MA60 多排且低位階糾結；昨日跌破 5MA、今日不爆天量收紅站回短均線，
+                        放寬振幅至 10% 專抓低檔仙人指路紅劍與假跌破站回。
     """
     if len(df) < 310: return False, None
 
@@ -397,9 +398,11 @@ def check_strategy_original(df):
     if prev_c <= 0 or curr_c <= 0 or prev_l <= 0: return False, None
 
     curr_ma5 = float(ma5.iloc[-1])
+    prev_ma5 = float(ma5.iloc[-2])
     curr_ma10 = float(ma10.iloc[-1])
     curr_ma12 = float(ma12.iloc[-1])
     curr_ma20 = float(ma20.iloc[-1])
+    prev_ma20 = float(ma20.iloc[-2])
     curr_ma60 = float(ma60.iloc[-1])
     curr_ma120 = float(ma120.iloc[-1])
     curr_ma240 = float(ma240.iloc[-1])
@@ -410,11 +413,10 @@ def check_strategy_original(df):
 
     # === 1. 基本過濾 (長線保護 + 流動性) ===
     check_vals = [
-        curr_ma5, curr_ma10, curr_ma12, curr_ma20, curr_ma60,
-        curr_ma120, curr_ma240, curr_ma300, curr_std20, curr_vol_ma5
+        curr_ma5, prev_ma5, curr_ma10, curr_ma12, curr_ma20, prev_ma20,
+        curr_ma60, curr_ma120, curr_ma240, curr_ma300, curr_std20, curr_vol_ma5
     ]
     if any(math.isnan(v) or v <= 0 for v in check_vals): return False, None
-    if curr_c < curr_ma300: return False, None
     if curr_vol_ma5 < 1000000: return False, None
     if curr_c <= curr_ma120 or curr_c <= curr_ma60: return False, None
 
@@ -429,6 +431,7 @@ def check_strategy_original(df):
     vol_ratio = curr_v / curr_vol_ma5
 
     curr_bb_lower = curr_ma20 - (curr_std20 * 2)
+    above_ma300 = curr_c >= curr_ma300
 
     # ==========================================
     # 軌道 1：原版溫和拉回佈局
@@ -436,7 +439,8 @@ def check_strategy_original(df):
     not_break_prev_low = not ((prev_l - curr_l) / prev_l > 0.015)
     vol_ok_pullback = (vol_ratio <= 1.15) or (prev_v > 0 and curr_v < prev_v)
     cond_pullback = (
-        not_break_prev_low
+        above_ma300
+        and not_break_prev_low
         and vol_ok_pullback
         and (curr_c > curr_ma12)
         and (curr_ma10 > curr_ma20) and (curr_ma20 > curr_ma60)
@@ -457,7 +461,8 @@ def check_strategy_original(df):
     near_ma5_dragon = (curr_ma5 * 0.96 <= curr_c <= curr_ma5 * 1.08)
 
     cond_black_dragon = (
-        (curr_c > curr_ma240)
+        above_ma300
+        and (curr_c > curr_ma240)
         and (curr_ma10 >= curr_ma60 * 0.98)
         and bias_ma60 < 0.40
         and bias_ma20 <= 0.12
@@ -482,12 +487,10 @@ def check_strategy_original(df):
     close_near_high = (bar_range > 0) and (((curr_h - curr_c) / bar_range) <= 0.35)
 
     two_day_low = min(curr_l, prev_l)
-    # 兩日內低點涵蓋：布林下軌附近 ~ 月線上緣 (+3% 內)，同時抓「布林下通道反包」與「月線反包」
     touched_ma20_or_lower_bb = (
         (two_day_low <= curr_ma20 * 1.03)
         and (two_day_low >= curr_bb_lower * 0.97)
     )
-    # 收盤穩站月線、貼近或站上 5MA、且距月線不超過 +18% 防追高
     reclaimed_ma20 = (
         (curr_c > curr_ma20)
         and (curr_c >= curr_ma5 * 0.98)
@@ -495,7 +498,8 @@ def check_strategy_original(df):
     )
 
     cond_rebound_engulf = (
-        (curr_c > curr_ma240)
+        above_ma300
+        and (curr_c > curr_ma240)
         and (bias_ma60 < 0.45)
         and (0.55 <= vol_ratio <= 2.50)
         and prev_is_washout
@@ -506,13 +510,36 @@ def check_strategy_original(df):
         and reclaimed_ma20
     )
 
-    if cond_pullback or cond_black_dragon or cond_rebound_engulf:
+    # ==========================================
+    # 軌道 4：多排破線站回 / 低位階紅劍試盤 (如 2471 11/09)
+    # ==========================================
+    bullish_ma_order = (curr_ma5 > curr_ma10 > curr_ma20 > curr_ma60) and (curr_ma20 >= prev_ma20)
+    broke_then_reclaimed = (prev_c < prev_ma5) and (curr_c > curr_ma5) and (curr_c > curr_ma10) and (curr_c > curr_ma20)
+    vol_ok_sword = (0.35 <= vol_ratio <= 1.50) and ((vol_ratio <= 1.20) or (prev_v > 0 and curr_v < prev_v))
+
+    cond_red_sword = (
+        (curr_c > curr_ma240)                  # 站上年線保護 (不受慢速 MA300 卡死起漲點)
+        and bullish_ma_order                   # MA5 > MA10 > MA20 > MA60 且月線上彎
+        and (ma_divergence < 0.08)             # 短均線糾結起漲位階
+        and (bias_ma60 < 0.20)                 # 季線乖離 < 20% (嚴防高檔避雷針出貨)
+        and (bias_ma20 < 0.08)                 # 緊貼月線 8% 內
+        and broke_then_reclaimed               # 前一日跌破 5MA、今日重新站回所有短均線
+        and (curr_c >= curr_o)                 # 紅 K 或紅十字
+        and (0.005 <= daily_chg <= 0.06)       # 實質收紅 (+0.5% ~ +6%)
+        and (daily_range_pct <= 0.10)          # 容許上影線試盤振幅達 10%
+        and (curr_l >= curr_ma20 * 0.97)       # 盤中回測沒有效跌破月線
+        and vol_ok_sword                       # 量縮或溫和量，排除爆天量出貨
+    )
+
+    if cond_pullback or cond_black_dragon or cond_rebound_engulf or cond_red_sword:
         if cond_pullback:
             tag_name = "拉回佈局"
         elif cond_black_dragon:
             tag_name = "黑龍洗盤"
-        else:
+        elif cond_rebound_engulf:
             tag_name = "反包洗盤"
+        else:
+            tag_name = "反包洗盤"  # 若想在前端獨立顯示「紅劍」，改成 "紅劍站回" 並同步改 index.html
         return True, {
             "tag": tag_name,
             "price": round(curr_c, 2),
