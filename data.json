@@ -1,5 +1,5 @@
 {
-  "date": "2027/01/01 15:38:15",
+  "date": "2027/01/01 15:44:34",
   "source": "GitHub Actions",
   "list": [
     {
@@ -339,6 +339,29 @@
       "latest_price": 136.0,
       "roi": 0.0,
       "daily_change": 0.0,
+      "perf_1d": null,
+      "perf_5d": null,
+      "perf_10d": null,
+      "perf_20d": null,
+      "perf_30d": null,
+      "perf_60d": null,
+      "perf_120d": null
+    },
+    {
+      "id": "3685",
+      "name": "元創精密",
+      "group": "電機",
+      "type": "上櫃",
+      "price": 38.3,
+      "ma5": 38.12,
+      "ma10": 38.11,
+      "changeRate": 0.92,
+      "isValid": true,
+      "note": "反包洗盤 / MA300 34.67",
+      "buy_price": 38.3,
+      "latest_price": 38.3,
+      "roi": 0.0,
+      "daily_change": 0.92,
       "perf_1d": null,
       "perf_5d": null,
       "perf_10d": null,
